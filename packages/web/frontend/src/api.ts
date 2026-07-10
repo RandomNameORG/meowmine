@@ -8,6 +8,7 @@ const ARRAY_KEYS: ReadonlyArray<keyof Snapshot> = [
   "mercs",
   "merc_defs",
   "log",
+  "queue",
 ];
 
 function normalize(data: Snapshot): Snapshot {

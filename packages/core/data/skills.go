@@ -172,15 +172,19 @@ var skillDefs = []SkillDef{
 		DescZH: "佣兵忠诚下限再 +15（共 +30）。"},
 }
 
+var skillIndex = func() map[string]SkillDef {
+	index := make(map[string]SkillDef, len(skillDefs))
+	for _, skill := range skillDefs {
+		index[skill.ID] = skill
+	}
+	return index
+}()
+
 func Skills() []SkillDef { return skillDefs }
 
 func SkillByID(id string) (SkillDef, bool) {
-	for _, s := range skillDefs {
-		if s.ID == id {
-			return s, true
-		}
-	}
-	return SkillDef{}, false
+	skill, ok := skillIndex[id]
+	return skill, ok
 }
 
 func SkillsByLane(lane string) []SkillDef {

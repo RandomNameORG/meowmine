@@ -24,6 +24,7 @@ export function SlotMeter({ snapshot, room }: Props) {
   return (
     <div
       className={`relative grid gap-2 px-3 py-2.5 mb-3 rounded-lg border [box-shadow:inset_0_1px_0_oklch(100%_0_0_/_0.04)] ${wrap}`}
+      data-component="slot-meter"
     >
       <div className="flex items-baseline gap-2 leading-none">
         <span className="text-muted text-[10px] uppercase tracking-[0.18em] font-semibold">

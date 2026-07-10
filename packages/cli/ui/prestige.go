@@ -115,7 +115,7 @@ func (a App) handlePrestigeKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		if a.prestigeCursor < len(perks) {
 			sel := perks[a.prestigeCursor]
-			if err := game.BuyLegacyPerk(sel.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "buy_legacy_perk", ID: sel.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.perk_bought"))
@@ -142,8 +142,7 @@ func (a App) handlePrestigeKey(key string) (tea.Model, tea.Cmd) {
 			a.view = viewDashboard
 		}
 	case "Y", "y":
-		now := time.Now().Unix()
-		if err := a.state.JoinSyndicate(now); err != nil {
+		if err := a.state.ApplyCommand(game.Command{Action: "join_syndicate"}); err != nil {
 			if !a.state.CanJoinSyndicate() {
 				a = a.withStatus(i18n.T("status.syndicate_gate"))
 			} else {
@@ -153,7 +152,7 @@ func (a App) handlePrestigeKey(key string) (tea.Model, tea.Cmd) {
 			a = a.withStatus(i18n.T("status.syndicate_joined"))
 		}
 	case "N", "n":
-		if err := a.state.LeaveSyndicate(); err != nil {
+		if err := a.state.ApplyCommand(game.Command{Action: "leave_syndicate"}); err != nil {
 			a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 		} else {
 			a = a.withStatus(i18n.T("status.syndicate_left"))

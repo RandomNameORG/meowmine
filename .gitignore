@@ -21,6 +21,7 @@ Thumbs.db
 
 # Workspace
 .worktrees/
+.reference/
 .autonomous/
 .claude/*
 !.claude/skills/
@@ -32,3 +33,7 @@ Thumbs.db
 node_modules/
 packages/web/frontend/dist/
 .gstack/
+
+# Brand Studio scratch renders
+.studio/
+/meowmine-web

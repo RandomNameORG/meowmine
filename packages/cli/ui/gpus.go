@@ -139,7 +139,7 @@ func (a App) handleGPUsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "u":
 		if a.gpusCursor < len(gpus) {
-			if err := a.state.UpgradeGPU(gpus[a.gpusCursor].InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "upgrade_gpu", InstanceID: gpus[a.gpusCursor].InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.upgrade"))
@@ -147,13 +147,13 @@ func (a App) handleGPUsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "o":
 		if a.gpusCursor < len(gpus) {
-			if err := a.state.CycleGPUOC(gpus[a.gpusCursor].InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "cycle_oc", InstanceID: gpus[a.gpusCursor].InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			}
 		}
 	case "r":
 		if a.gpusCursor < len(gpus) {
-			if err := a.state.RepairGPU(gpus[a.gpusCursor].InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "repair_gpu", InstanceID: gpus[a.gpusCursor].InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.repaired"))
@@ -195,7 +195,7 @@ func (a App) handleGPUsKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "s":
 		if a.gpusCursor < len(gpus) {
-			if err := a.state.SellGPU(gpus[a.gpusCursor].InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "scrap_gpu", InstanceID: gpus[a.gpusCursor].InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.sold"))

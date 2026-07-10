@@ -1,0 +1,24 @@
+name: "gpu-icons"
+brief: "Full九卡 set regeneration under theme v1.1.0 chunky-frontal-chibi; replaces assets/2d/items/gpu_cards live icons"
+style: "gpu-icon"
+content:
+  subject: "All nine catalog GPUs as chunky frontal pixel item icons, per-card personality from gpus.json flavor"
+deliverables:
+  - id: "gpu-scrap"
+    size: [128, 128]
+  - id: "gpu-gtx1060"
+    size: [128, 128]
+  - id: "gpu-gtx1060ti"
+    size: [128, 128]
+  - id: "gpu-rx580"
+    size: [128, 128]
+  - id: "gpu-gtx1080ti"
+    size: [128, 128]
+  - id: "gpu-rtx2070s"
+    size: [128, 128]
+  - id: "gpu-rtx3080"
+    size: [128, 128]
+  - id: "gpu-rtx4090"
+    size: [128, 128]
+  - id: "gpu-a100"
+    size: [128, 128]

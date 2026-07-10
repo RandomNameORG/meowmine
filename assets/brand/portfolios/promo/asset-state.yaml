@@ -1,0 +1,189 @@
+schema_version: "1.0"
+owner:
+  kind: "repo"
+  id: "meowmine"
+domain: "promo"
+revision: 10
+assets:
+  - id: "init-preview-gpu-rtx4090"
+    path: "assets/brand/approved/init-preview/r3-winner-native-32px.png"
+    kind: "artifact"
+    campaign: "init-preview"
+    asset_id: "gpu-rtx4090"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "a28c3065ad245814a720318bdf413a4a8b616806d6cf2f5aeaa3c53d972dd576"
+    tags:
+      - "style-anchor"
+      - "gpu-icon"
+      - "rtx4090"
+      - "init-preview"
+      - "gpu-rtx4090"
+      - "accepted"
+  - id: "gpu-icons-gpu-scrap"
+    path: "assets/brand/approved/gpu-icons/scrap.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-scrap"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "bb4f328e3e5f63773eef146758e372780dd4ec99cfa1ccae291fa3dc81f6c8f9"
+    tags:
+      - "gpu-icon"
+      - "scrap"
+      - "gpu-icons"
+      - "gpu-scrap"
+      - "accepted"
+  - id: "gpu-icons-gpu-gtx1060"
+    path: "assets/brand/approved/gpu-icons/gtx1060.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-gtx1060"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "0a26de7ef645512a440104d9886d05a28f092e87348bf6d515b1bf665d437840"
+    tags:
+      - "gpu-icon"
+      - "gtx1060"
+      - "gpu-icons"
+      - "gpu-gtx1060"
+      - "accepted"
+  - id: "gpu-icons-gpu-gtx1060ti"
+    path: "assets/brand/approved/gpu-icons/gtx1060ti.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-gtx1060ti"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "386c90f0dc7fb2c481a9771b2f671ddccdad830a46e7f3355feae0ecdbe1852b"
+    tags:
+      - "gpu-icon"
+      - "gtx1060ti"
+      - "gpu-icons"
+      - "gpu-gtx1060ti"
+      - "accepted"
+  - id: "gpu-icons-gpu-rx580"
+    path: "assets/brand/approved/gpu-icons/rx580.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-rx580"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "95c683d8bff4739aedae12e9ef55b39f4b1aef39ad9a2c1fde3965dd122ddfe6"
+    tags:
+      - "gpu-icon"
+      - "rx580"
+      - "gpu-icons"
+      - "gpu-rx580"
+      - "accepted"
+  - id: "gpu-icons-gpu-gtx1080ti"
+    path: "assets/brand/approved/gpu-icons/gtx1080ti.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-gtx1080ti"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "04a352174a1aa8ffa62fcd4ed737f2578ed272dc10b93195a04aa3f269961122"
+    tags:
+      - "gpu-icon"
+      - "gtx1080ti"
+      - "gpu-icons"
+      - "gpu-gtx1080ti"
+      - "accepted"
+  - id: "gpu-icons-gpu-rtx2070s"
+    path: "assets/brand/approved/gpu-icons/rtx2070s.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-rtx2070s"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "c2ac6ef2b2c494e9f4aa1a5c2682ed94a6ff2035588383bbb192e937184160f9"
+    tags:
+      - "gpu-icon"
+      - "rtx2070s"
+      - "gpu-icons"
+      - "gpu-rtx2070s"
+      - "accepted"
+  - id: "gpu-icons-gpu-rtx3080"
+    path: "assets/brand/approved/gpu-icons/rtx3080.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-rtx3080"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "cdf560e3616f062208ee4bb498dc6dff66f73b77a39d91016362a7c466cee691"
+    tags:
+      - "gpu-icon"
+      - "rtx3080"
+      - "gpu-icons"
+      - "gpu-rtx3080"
+      - "accepted"
+  - id: "gpu-icons-gpu-a100"
+    path: "assets/brand/approved/gpu-icons/a100.png"
+    kind: "artifact"
+    campaign: "gpu-icons"
+    asset_id: "gpu-a100"
+    domain: "promo"
+    source_kind: "campaign-brief"
+    asset_type: "icon"
+    style_family: "chunky-frontal-chibi"
+    size:
+      - 1254
+      - 1254
+    mime_type: "image/png"
+    checksum_sha256: "9b38935d2a5afc5457c92b73e0ed78b80e3d71767fb2e3716a0ef17be8948cbf"
+    tags:
+      - "gpu-icon"
+      - "a100"
+      - "gpu-icons"
+      - "gpu-a100"
+      - "accepted"
+patterns: null

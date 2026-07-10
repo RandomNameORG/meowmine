@@ -1,0 +1,71 @@
+# Brand Studio metadata — MEOWMINE (kitten-crypto-mining-ventures)
+# Game-art use case: theme-locked regeneration of in-game pixel assets
+# (room backgrounds, GPU icons, character sprites). Live consumed paths under
+# assets/2d/ are fixed by code (see assets/ASSETS.md); settled assets are
+# copied onto those paths as the final, explicit replacement step.
+
+project:
+  id: meowmine
+  root: .
+  marketingRoot: assets/brand
+
+skillDistribution:
+  upstream: sma1lboy/brand-studio
+  fork: CodeFox-Repo/brand-studio-codefox
+  scope: org
+  ref: main
+
+theme:
+  path: assets/brand/theme.md
+  # 设计参考(角色设定表等)已归档在 assets/reference,复用该目录。
+  references: assets/reference
+
+campaigns:
+  release: assets/brand/campaigns/release
+  promo: assets/brand/campaigns/promo
+
+skills:
+  image: gen-image
+  video: ""
+  copy: ""
+  slide: ""
+  logo: ""
+  social: ""
+
+backends:
+  text-to-image:
+    runner: ""
+    command: ""
+    model: ""
+
+artifacts:
+  scratch: .studio/brand/out
+  approved: assets/brand/approved
+
+state:
+  plans: assets/brand/plans
+  assetIndex: assets/brand/asset-state.yaml
+  accepted: assets/brand/accepted.yaml
+  directoryStateFile: asset-state.yaml
+
+portfolios:
+  release:
+    accepted: assets/brand/portfolios/release/accepted.yaml
+    assetState: assets/brand/portfolios/release/asset-state.yaml
+    patterns: assets/brand/portfolios/release/patterns.md
+  promo:
+    accepted: assets/brand/portfolios/promo/accepted.yaml
+    assetState: assets/brand/portfolios/promo/asset-state.yaml
+    patterns: assets/brand/portfolios/promo/patterns.md
+
+sources:
+  assetRoots:
+    - assets/brand
+    - assets/2d
+    - assets/reference
+  relatedRepos: []
+
+policy:
+  requireHumanApprovalBeforeRender: true
+  requireHumanApprovalBeforeStateUpdate: true
+  allowRootWorkspaceBootstrap: false

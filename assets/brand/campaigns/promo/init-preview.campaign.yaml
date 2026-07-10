@@ -1,0 +1,10 @@
+name: "init-preview"
+brief: "Representative preview of the theme lock: one GPU icon and one room background regenerated under the MEOWMINE 9-color pixel system"
+style: "gpu-icon"
+content:
+  subject: "RTX 4090 地狱火 as a chibi pixel GPU item, and the alley room as a warm-gold pixel stage"
+deliverables:
+  - id: "gpu-rtx4090"
+    size: [128, 128]
+  - id: "room-alley"
+    size: [512, 288]

@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
 )
@@ -23,6 +22,65 @@ func TestMaybeFireEventRespectsSeed(t *testing.T) {
 	// hammer it 200 times without panicking.
 	if fired < 0 {
 		t.Fatal("impossible negative count")
+	}
+}
+
+func TestEventCadenceMatchesOfficeIdleWindow(t *testing.T) {
+	withTempHome(t)
+	const (
+		seeds = 20
+		hour  = 3600
+	)
+	totalEvents := 0
+	for seed := int64(1); seed <= seeds; seed++ {
+		SeedRNG(seed)
+		s := NewFirstRunState("cadence-test")
+		s.SetDifficulty("normal")
+		s.LastTickUnix = simTestBaseUnix
+		s.LastBillUnix = simTestBaseUnix
+		s.LastWagesUnix = simTestBaseUnix
+		s.LastMarketTickUnix = simTestBaseUnix
+		for second := int64(1); second <= hour; second++ {
+			s.Tick(simTestBaseUnix + second)
+			_ = s.MaybeFireEvent()
+		}
+		for _, count := range s.EventsByCategory {
+			totalEvents += count
+		}
+	}
+	meanPerHour := float64(totalEvents) / seeds
+	if meanPerHour < 3 || meanPerHour > 15 {
+		t.Fatalf("mean event cadence = %.1f/hour, want roughly one every 5-10 minutes", meanPerHour)
+	}
+}
+
+func TestEventWindowPreservesApproximateCadence(t *testing.T) {
+	withTempHome(t)
+	const (
+		seeds      = 20
+		hour       = int64(3600)
+		windowSecs = int64(60)
+	)
+	totalEvents := 0
+	for seed := int64(1); seed <= seeds; seed++ {
+		SeedRNG(seed)
+		s := NewFirstRunState("window-cadence")
+		s.SetDifficulty("normal")
+		s.LastTickUnix = simTestBaseUnix
+		s.LastBillUnix = simTestBaseUnix
+		s.LastWagesUnix = simTestBaseUnix
+		s.LastMarketTickUnix = simTestBaseUnix
+		for elapsed := windowSecs; elapsed <= hour; elapsed += windowSecs {
+			s.Tick(simTestBaseUnix + elapsed)
+			_ = s.MaybeFireEventWindow(windowSecs)
+		}
+		for _, count := range s.EventsByCategory {
+			totalEvents += count
+		}
+	}
+	meanPerHour := float64(totalEvents) / seeds
+	if meanPerHour < 3 || meanPerHour > 15 {
+		t.Fatalf("windowed event cadence = %.1f/hour, want roughly one every 5-10 minutes", meanPerHour)
 	}
 }
 
@@ -51,7 +109,7 @@ func TestApplyEventRespectsWiringForOutages(t *testing.T) {
 		t.Fatal("expected pause_mining modifier")
 	}
 	// wiring_lvl 5 → 50s reduction → 70s duration expected (clamped at >= 10).
-	remaining := pause.ExpiresAt - time.Now().Unix()
+	remaining := pause.ExpiresAt - s.NowUnix()
 	if remaining >= 120 {
 		t.Errorf("wiring should reduce outage; got %d seconds", remaining)
 	}
@@ -94,6 +152,37 @@ func TestApplyEventDefenseReducesStealRate(t *testing.T) {
 	if fullDefense >= noDefense {
 		t.Errorf("max defense (%d steals) should beat no defense (%d steals)",
 			fullDefense, noDefense)
+	}
+}
+
+func TestEventsCannotDestroyTheLastRunningGPU(t *testing.T) {
+	withTempHome(t)
+	SeedRNG(9)
+
+	tests := []struct {
+		name   string
+		effect data.EventEffect
+	}{
+		{name: "theft", effect: data.EventEffect{Kind: "steal_gpu", ChanceIfNoDefense: 1, Count: 3}},
+		{name: "damage", effect: data.EventEffect{Kind: "damage_gpu", Amount: 2}},
+		{name: "room fire", effect: data.EventEffect{Kind: "burn_room_chance", Chance: 1}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := NewFirstRunState("idle-safe")
+			s.applyEvent(data.EventDef{
+				ID:       "idle_safety_test",
+				Category: "threat",
+				Effects:  []data.EventEffect{tt.effect},
+			})
+			if len(s.GPUs) != 1 {
+				t.Fatalf("GPU count = %d, event removed the last rig", len(s.GPUs))
+			}
+			gpu := s.GPUs[0]
+			if gpu.Status != "running" || gpu.HoursLeft <= 0 {
+				t.Fatalf("last rig became non-producing: status=%s hours=%.2f", gpu.Status, gpu.HoursLeft)
+			}
+		})
 	}
 }
 
@@ -225,18 +314,14 @@ func TestMarketCrash_PinsPriceAndBlocksDrift(t *testing.T) {
 	s := NewState("Crash")
 	s.MarketPrice = 2.0
 	s.PrevMarketPrice = 2.0
+	s.LastTickUnix = simTestBaseUnix
 	s.LastMarketTickUnix = simTestBaseUnix
 
 	const pinSeconds = 300
 	s.applyEvent(marketCrashEvent(0.3, pinSeconds))
-	// applyEvent stamps the pin modifier with real-clock time.Now(); realign
-	// the expiry onto the fixed simTestBaseUnix epoch the advanceMarket
-	// calls below operate in, so the "past expiry" assertion means what we
-	// think it does.
 	found := false
 	for i := range s.Modifiers {
 		if s.Modifiers[i].Kind == "market_pin" {
-			s.Modifiers[i].ExpiresAt = simTestBaseUnix + int64(pinSeconds)
 			found = true
 		}
 	}

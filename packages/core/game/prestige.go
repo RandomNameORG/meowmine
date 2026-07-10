@@ -121,3 +121,13 @@ func BuyLegacyPerk(perkID string) error {
 	chosen.ApplyOnBuy(legacy)
 	return legacy.Save()
 }
+
+// BuyLegacyPerk purchases a persistent perk and refreshes the current run's
+// snapshotted efficiency bonus. Other legacy perks explicitly target new runs.
+func (s *State) BuyLegacyPerk(perkID string) error {
+	if err := BuyLegacyPerk(perkID); err != nil {
+		return err
+	}
+	s.LegacyEfficiencyBoost = LoadLegacy().EfficiencyBoost
+	return nil
+}

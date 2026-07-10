@@ -4,11 +4,12 @@ BIN_DIR := bin
 LOCAL   := $(BIN_DIR)/meowmine
 SSH     := $(BIN_DIR)/meowmine-ssh
 SIM     := $(BIN_DIR)/meowmine-sim
+CURVE   := $(BIN_DIR)/meowmine-curve
 WEB     := $(BIN_DIR)/meowmine-web
 
 FRONTEND_DIR := packages/web/frontend
 
-.PHONY: help build build-sim build-web run run-web run-web-dev run-sim run-debug ssh test lint vet tidy clean frontend-install frontend-build frontend-dev
+.PHONY: help build build-sim build-curve build-web run run-web run-web-dev run-sim run-curve run-frequency run-debug ssh test lint vet tidy clean frontend-install frontend-build frontend-dev
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"}; /^[a-zA-Z_-]+:.*##/ { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -21,11 +22,16 @@ build: ## Build all local binaries into bin/
 	go build -o $(LOCAL) ./packages/cli/cmd/meowmine
 	go build -o $(SSH)   ./packages/cli/cmd/meowmine-ssh
 	go build -o $(SIM)   ./packages/cli/cmd/meowmine-sim
+	go build -o $(CURVE) ./packages/cli/cmd/meowmine-curve
 	go build -o $(WEB)   ./packages/web/cmd/meowmine-web
 
 build-sim: ## Build only the headless simulator
 	@mkdir -p $(BIN_DIR)
 	go build -o $(SIM) ./packages/cli/cmd/meowmine-sim
+
+build-curve: ## Build only the accelerated curve lab
+	@mkdir -p $(BIN_DIR)
+	go build -o $(CURVE) ./packages/cli/cmd/meowmine-curve
 
 build-web: ## Build only the 2D web server
 	@mkdir -p $(BIN_DIR)
@@ -58,6 +64,12 @@ frontend-dev: run-web-dev ## Alias for run-web-dev
 run-sim: ## Run the headless simulator for 1h of virtual time (seed=1)
 	go run ./packages/cli/cmd/meowmine-sim --ticks=3600 --seed=1
 
+run-curve: ## Compare 8h unattended, office, and engaged curves
+	go run ./packages/cli/cmd/meowmine-curve --duration=8h --runs=20 --time-scale=60
+
+run-frequency: ## Compare 8h curves across common check-in frequencies
+	go run ./packages/cli/cmd/meowmine-curve --duration=8h --checkpoints=1h,4h,8h --cadences=5m,15m,30m,1h,2h,4h --runs=20 --time-scale=60
+
 ssh: build ## Build and run the SSH server on :23234
 	./$(SSH)
 
@@ -76,6 +88,7 @@ release: ## Cross-compile stripped release binaries for win/linux/macOS x64+arm6
 		for spec in "meowmine packages/cli/cmd/meowmine" \
 		            "meowmine-ssh packages/cli/cmd/meowmine-ssh" \
 		            "meowmine-sim packages/cli/cmd/meowmine-sim" \
+		            "meowmine-curve packages/cli/cmd/meowmine-curve" \
 		            "meowmine-web packages/web/cmd/meowmine-web"; do \
 			set -- $$spec; cmd=$$1; pkg=$$2; \
 			echo "  building $$cmd-$$os-$$arch$$ext"; \

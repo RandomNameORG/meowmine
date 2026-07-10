@@ -80,7 +80,8 @@ func (s *State) ScrapValueMult() float64 {
 	return mult
 }
 
-// EfficiencyMult combines overclock skill + legacy bonus.
+// EfficiencyMult combines overclock skill + the legacy bonus snapshotted on
+// this run. Loading legacy.json belongs at state creation, not in this hot path.
 func (s *State) EfficiencyMult() float64 {
 	mult := 1.0
 	for id := range s.UnlockedSkills {
@@ -88,12 +89,7 @@ func (s *State) EfficiencyMult() float64 {
 			mult *= 1.0 + def.Effect.Value
 		}
 	}
-	// LegacyStore.EfficiencyBoost is read at NewState but not stored on State,
-	// so we derive from the saved LegacyAvailable indirectly. Simpler: read
-	// legacy fresh each call.
-	if legacy := LoadLegacy(); legacy != nil {
-		mult *= 1.0 + legacy.EfficiencyBoost
-	}
+	mult *= 1.0 + s.LegacyEfficiencyBoost
 	return mult
 }
 

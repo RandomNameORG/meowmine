@@ -111,7 +111,7 @@ func (a App) handleMercsKey(key string) (tea.Model, tea.Cmd) {
 	case "h":
 		if a.mercsCursor < len(hireable) {
 			sel := hireable[a.mercsCursor]
-			if err := a.state.HireMerc(sel.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "hire_merc", ID: sel.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.hired", sel.LocalName()))
@@ -120,7 +120,7 @@ func (a App) handleMercsKey(key string) (tea.Model, tea.Cmd) {
 	case "f":
 		if a.mercsOwnedCur < len(owned) {
 			sel := owned[a.mercsOwnedCur]
-			if err := a.state.FireMerc(sel.InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "fire_merc", InstanceID: sel.InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.dismissed"))
@@ -132,7 +132,7 @@ func (a App) handleMercsKey(key string) (tea.Model, tea.Cmd) {
 	case "b":
 		if a.mercsOwnedCur < len(owned) {
 			sel := owned[a.mercsOwnedCur]
-			if err := a.state.BribeMerc(sel.InstanceID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "bribe_merc", InstanceID: sel.InstanceID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.bribed"))

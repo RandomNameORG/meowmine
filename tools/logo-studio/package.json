@@ -1,0 +1,22 @@
+{
+  "name": "meowmine-logo-studio",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Remotion compositions for meowmine logos. Renders to ../../assets/logo/.",
+  "scripts": {
+    "dev": "remotion studio",
+    "render": "remotion render Wordmark   ../../assets/logo/wordmark/logo.gif    --codec gif && remotion render PixelCat   ../../assets/logo/pixel-cat/logo.gif --codec gif && remotion render HashCoin   ../../assets/logo/hash-coin/logo.gif --codec gif",
+    "still": "remotion still Wordmark   ../../assets/logo/wordmark/poster.png   --frame 95 && remotion still PixelCat   ../../assets/logo/pixel-cat/poster.png --frame 30 && remotion still HashCoin   ../../assets/logo/hash-coin/poster.png --frame 100"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.434",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.434"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "5.5.4"
+  }
+}

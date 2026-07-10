@@ -84,11 +84,10 @@ func main() {
 
 func loadOrNew(from, kittenName, difficulty string) (*game.State, error) {
 	if from == "" {
-		s := game.NewState(kittenName)
+		s := game.NewFirstRunState(kittenName)
 		s.SetDifficulty(difficulty)
-		// Pin every timestamp to a fixed epoch so two fresh runs with the same
-		// seed produce identical state (save for log wall-clock timestamps,
-		// which are stamped via time.Now inside appendLog).
+		// Pin every game clock to a fixed epoch so two fresh runs with the same
+		// seed produce identical state.
 		s.LastTickUnix = fixedBaseUnix
 		s.LastBillUnix = fixedBaseUnix
 		s.LastWagesUnix = fixedBaseUnix

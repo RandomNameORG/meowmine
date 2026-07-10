@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "kind": "approved_manifest",
+  "campaign": "gpu-icons",
+  "generated_at": "2026-07-10T05:42:23.540702+00:00",
+  "project_root": "/Users/jacksonc/i/kitten-crypto-mining-ventures",
+  "assets": [
+    {
+      "id": "gpu-scrap",
+      "file": "scrap.png",
+      "path": "assets/brand/approved/gpu-icons/scrap.png",
+      "source_path": ".studio/brand/out/gpu-icons/scrap.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "bb4f328e3e5f63773eef146758e372780dd4ec99cfa1ccae291fa3dc81f6c8f9"
+    },
+    {
+      "id": "gpu-gtx1060",
+      "file": "gtx1060.png",
+      "path": "assets/brand/approved/gpu-icons/gtx1060.png",
+      "source_path": ".studio/brand/out/gpu-icons/gtx1060.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "0a26de7ef645512a440104d9886d05a28f092e87348bf6d515b1bf665d437840"
+    },
+    {
+      "id": "gpu-gtx1060ti",
+      "file": "gtx1060ti.png",
+      "path": "assets/brand/approved/gpu-icons/gtx1060ti.png",
+      "source_path": ".studio/brand/out/gpu-icons/gtx1060ti.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "386c90f0dc7fb2c481a9771b2f671ddccdad830a46e7f3355feae0ecdbe1852b"
+    },
+    {
+      "id": "gpu-rx580",
+      "file": "rx580.png",
+      "path": "assets/brand/approved/gpu-icons/rx580.png",
+      "source_path": ".studio/brand/out/gpu-icons/rx580.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "95c683d8bff4739aedae12e9ef55b39f4b1aef39ad9a2c1fde3965dd122ddfe6"
+    },
+    {
+      "id": "gpu-gtx1080ti",
+      "file": "gtx1080ti.png",
+      "path": "assets/brand/approved/gpu-icons/gtx1080ti.png",
+      "source_path": ".studio/brand/out/gpu-icons/gtx1080ti.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "04a352174a1aa8ffa62fcd4ed737f2578ed272dc10b93195a04aa3f269961122"
+    },
+    {
+      "id": "gpu-rtx2070s",
+      "file": "rtx2070s.png",
+      "path": "assets/brand/approved/gpu-icons/rtx2070s.png",
+      "source_path": ".studio/brand/out/gpu-icons/rtx2070s.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "c2ac6ef2b2c494e9f4aa1a5c2682ed94a6ff2035588383bbb192e937184160f9"
+    },
+    {
+      "id": "gpu-rtx3080",
+      "file": "rtx3080.png",
+      "path": "assets/brand/approved/gpu-icons/rtx3080.png",
+      "source_path": ".studio/brand/out/gpu-icons/rtx3080.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "cdf560e3616f062208ee4bb498dc6dff66f73b77a39d91016362a7c466cee691"
+    },
+    {
+      "id": "gpu-a100",
+      "file": "a100.png",
+      "path": "assets/brand/approved/gpu-icons/a100.png",
+      "source_path": ".studio/brand/out/gpu-icons/a100.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "9b38935d2a5afc5457c92b73e0ed78b80e3d71767fb2e3716a0ef17be8948cbf"
+    }
+  ]
+}

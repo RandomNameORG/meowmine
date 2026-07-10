@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"math/rand"
-	"time"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
@@ -27,7 +26,7 @@ func (s *State) HireMerc(defID string) error {
 		InstanceID: s.NextMercID,
 		DefID:      defID,
 		Loyalty:    loyalty,
-		HiredAt:    time.Now().Unix(),
+		HiredAt:    s.NowUnix(),
 		RoomID:     s.CurrentRoom,
 	}
 	s.NextMercID++
@@ -147,7 +146,7 @@ func (s *State) triggerBetrayal(m *Merc) {
 		s.appendLog("crisis", i18n.T("log.merc.betray.pirate_crew", def.LocalName()))
 		s.Modifiers = append(s.Modifiers, Modifier{
 			Kind:      "pirate_warning",
-			ExpiresAt: time.Now().Unix() + 600,
+			ExpiresAt: s.NowUnix() + 600,
 		})
 	default:
 		s.appendLog("crisis", i18n.T("log.merc.betray.generic", def.LocalName()))

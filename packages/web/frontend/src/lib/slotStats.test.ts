@@ -27,6 +27,7 @@ function snap(gpus: GPU[]): Snapshot {
     mercs: [],
     merc_defs: [],
     log: [],
+    queue: [],
     ok: true,
   };
 }

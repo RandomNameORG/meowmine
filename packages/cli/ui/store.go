@@ -63,7 +63,23 @@ func (a App) renderStore() string {
 		sel := cat[a.storeCursor]
 		lines = append(lines, lipgloss.NewStyle().Foreground(AccentPurple).Italic(true).Render("  "+sel.LocalFlavor()))
 	}
+	if q := a.renderQueueLine(); q != "" {
+		lines = append(lines, "", q)
+	}
 	return PanelStyle.Width(fitWidth(90, a.w)).Render(strings.Join(lines, "\n"))
+}
+
+// renderQueueLine summarizes pending queued orders for store/rooms views.
+// Empty string when nothing is queued.
+func (a App) renderQueueLine() string {
+	if len(a.state.Queue) == 0 {
+		return ""
+	}
+	labels := make([]string, 0, len(a.state.Queue))
+	for _, cmd := range a.state.Queue {
+		labels = append(labels, a.state.QueueOrderLabel(cmd))
+	}
+	return DimStyle.Render("  " + i18n.T("queue.line", len(a.state.Queue), strings.Join(labels, " → ")))
 }
 
 func (a App) handleStoreKey(key string) (tea.Model, tea.Cmd) {
@@ -84,12 +100,29 @@ func (a App) handleStoreKey(key string) (tea.Model, tea.Cmd) {
 			}
 			a.lastBuyAt = time.Now()
 			sel := cat[a.storeCursor]
-			if err := a.state.BuyGPU(sel.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "buy_gpu", ID: sel.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.order", sel.LocalName()))
 			}
 		}
+	case "Q":
+		if a.storeCursor < len(cat) {
+			if time.Since(a.lastBuyAt) < storeBuyCooldown {
+				return a, nil
+			}
+			a.lastBuyAt = time.Now()
+			sel := cat[a.storeCursor]
+			cmd := game.Command{Action: "queue_add", Queued: &game.Command{Action: "buy_gpu", ID: sel.ID}}
+			if err := a.state.ApplyCommand(cmd); err != nil {
+				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
+			} else {
+				a = a.withStatus(i18n.T("status.queued", sel.LocalName()))
+			}
+		}
+	case "X":
+		_ = a.state.ApplyCommand(game.Command{Action: "queue_clear"})
+		a = a.withStatus(i18n.T("status.queue_cleared"))
 	case "esc":
 		a.view = viewDashboard
 	}

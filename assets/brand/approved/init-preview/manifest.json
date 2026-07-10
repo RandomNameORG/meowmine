@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "kind": "approved_manifest",
+  "campaign": "init-preview",
+  "generated_at": "2026-07-10T05:36:00.369872+00:00",
+  "project_root": "/Users/jacksonc/i/kitten-crypto-mining-ventures",
+  "assets": [
+    {
+      "id": "gpu-rtx4090",
+      "file": "r3-winner-native-32px.png",
+      "path": "assets/brand/approved/init-preview/r3-winner-native-32px.png",
+      "source_path": ".studio/brand/out/style-explore/r3-winner-native-32px.png",
+      "run_lock": "",
+      "size": [
+        1254,
+        1254
+      ],
+      "mime_type": "image/png",
+      "checksum_sha256": "a28c3065ad245814a720318bdf413a4a8b616806d6cf2f5aeaa3c53d972dd576"
+    }
+  ]
+}

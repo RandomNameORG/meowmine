@@ -20,7 +20,7 @@ Apply the workspace-level Ralph-loop rules the same way you would elsewhere: sea
 ## Project shape
 
 - Monorepo layout under `packages/`: `packages/core` (engine), `packages/cli` (Go TUI + dev CLIs), `packages/web` (Go web server + browser frontend). Single root `go.mod`.
-- Bubble Tea TUI game. Entry: `packages/cli/cmd/meowmine` (local), `packages/cli/cmd/meowmine-ssh` (remote), `packages/cli/cmd/meowmine-sim` (headless simulator).
+- Bubble Tea TUI game. Entry: `packages/cli/cmd/meowmine` (local), `packages/cli/cmd/meowmine-ssh` (remote), `packages/cli/cmd/meowmine-sim` (headless simulator), `packages/cli/cmd/meowmine-curve` (multi-policy curve lab).
 - Game engine is pure Go under `packages/core/game/` — no UI dependencies. `State.Tick(now int64)` is the single step function; `now` is virtual unix-seconds.
 - TUI lives under `packages/cli/ui/`. The tea loop in `packages/cli/ui/app.go` calls `state.Tick(time.Now().Unix())` once per second.
 - Browser frontend lives under `packages/web/frontend/` (Vite + React 18 + TypeScript). Served by `packages/web/cmd/meowmine-web` from `packages/web/frontend/dist/` after `make frontend-build`. Dev workflow: `make run-web` (Go on :8080 serving last build) plus `make run-web-dev` in another shell (Vite on :5173 with `/api`+`/assets` proxied to :8080).
@@ -56,9 +56,30 @@ make build-sim                                       # -> bin/meowmine-sim
 
 The summary on stderr is the fastest sanity signal: check `BTC`, `LifetimeEarned`, GPU counts, `Modifiers active`. If a number looks absurd, diff two snapshots (`diff /tmp/a.json /tmp/b.json`) to pinpoint the diverging field.
 
-**Known non-determinism:** `ShipsAt`, log entry `time`, and a couple of modifier expirations use `time.Now()` directly (not the virtual `now`). Game-mechanical fields are deterministic across same-seed runs; timestamps inside the snapshot can drift by seconds.
+All game-time reads use `State.NowUnix()`, which follows the latest `Tick(now)`.
+Same-seed simulator game state is deterministic, including shipping, modifier,
+research, and mercenary timestamps. The two constructor log entries are written
+before the simulator pins its epoch, so normalize their `time` fields for a
+byte-for-byte full JSON comparison.
 
-### 4. `--debug` flag on the TUI
+### 4. Curve lab (`packages/cli/cmd/meowmine-curve`)
+
+Use this for player-curve and attention-cadence questions. It runs real core
+commands with no sleeps and aggregates checkpoints across seeds:
+
+```sh
+make build-curve
+./bin/meowmine-curve --duration=8h --runs=20
+./bin/meowmine-curve --duration=8h --cadences=5m,15m,30m,1h,2h,4h --runs=100 --time-scale=60
+./bin/meowmine-curve --policy=office --duration=72h --check-every=30m --runs=100 --json=/tmp/curve.json
+```
+
+`--time-scale=N` advances virtual time in batches and aligns steps to decisions
+and checkpoints. The default `60` is intended for fast exploration; event and
+heat effects resolve at batch boundaries. Use `--time-scale=1` for checked-in
+balance evidence and deterministic execution traces.
+
+### 5. `--debug` flag on the TUI
 
 For reproducing a UI-level bug interactively, or reaching a specific state fast:
 

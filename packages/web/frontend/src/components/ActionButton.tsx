@@ -1,6 +1,32 @@
 import type { ReactNode } from "react";
+import {
+  ArrowUp,
+  FlaskConical,
+  Gauge,
+  Gift,
+  LogIn,
+  LockOpen,
+  Recycle,
+  UserMinus,
+  UserPlus,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 
 export type ActionIntent = "default" | "primary" | "accent" | "warn" | "danger";
+
+const ICONS: Record<string, LucideIcon> = {
+  "升": ArrowUp,
+  "频": Gauge,
+  "修": Wrench,
+  "拆": Recycle,
+  "入": LogIn,
+  "解": LockOpen,
+  "研": FlaskConical,
+  "赏": Gift,
+  "雇": UserPlus,
+  "离": UserMinus,
+};
 
 interface Props {
   label: string;
@@ -18,6 +44,7 @@ export function ActionButton({
   onClick,
 }: Props): ReactNode {
   const display = icon ?? label.slice(0, 1);
+  const Icon = ICONS[display];
   return (
     <button
       type="button"
@@ -26,7 +53,7 @@ export function ActionButton({
       onClick={onClick}
     >
       <span className="action-icon" aria-hidden="true">
-        {display}
+        {Icon ? <Icon size={14} strokeWidth={2} /> : display}
       </span>
       <span>{label}</span>
     </button>

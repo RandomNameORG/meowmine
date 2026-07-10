@@ -87,9 +87,12 @@ func (e EventDef) LocalName() string { return i18n.Pick(e.Name, e.NameZH) }
 func (e EventDef) LocalText() string { return i18n.Pick(e.Text, e.TextZH) }
 
 var (
-	gpus   []GPUDef
-	rooms  []RoomDef
-	events []EventDef
+	gpus       []GPUDef
+	rooms      []RoomDef
+	events     []EventDef
+	gpuIndex   map[string]GPUDef
+	roomIndex  map[string]RoomDef
+	eventIndex map[string]EventDef
 )
 
 func init() {
@@ -102,6 +105,18 @@ func init() {
 	if err := json.Unmarshal(eventsJSON, &events); err != nil {
 		panic("bad events.json: " + err.Error())
 	}
+	gpuIndex = make(map[string]GPUDef, len(gpus))
+	for _, gpu := range gpus {
+		gpuIndex[gpu.ID] = gpu
+	}
+	roomIndex = make(map[string]RoomDef, len(rooms))
+	for _, room := range rooms {
+		roomIndex[room.ID] = room
+	}
+	eventIndex = make(map[string]EventDef, len(events))
+	for _, event := range events {
+		eventIndex[event.ID] = event
+	}
 }
 
 func GPUs() []GPUDef     { return gpus }
@@ -109,28 +124,16 @@ func Rooms() []RoomDef   { return rooms }
 func Events() []EventDef { return events }
 
 func GPUByID(id string) (GPUDef, bool) {
-	for _, g := range gpus {
-		if g.ID == id {
-			return g, true
-		}
-	}
-	return GPUDef{}, false
+	gpu, ok := gpuIndex[id]
+	return gpu, ok
 }
 
 func RoomByID(id string) (RoomDef, bool) {
-	for _, r := range rooms {
-		if r.ID == id {
-			return r, true
-		}
-	}
-	return RoomDef{}, false
+	room, ok := roomIndex[id]
+	return room, ok
 }
 
 func EventByID(id string) (EventDef, bool) {
-	for _, e := range events {
-		if e.ID == id {
-			return e, true
-		}
-	}
-	return EventDef{}, false
+	event, ok := eventIndex[id]
+	return event, ok
 }

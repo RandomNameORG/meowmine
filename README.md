@@ -58,6 +58,8 @@ With the bundled Makefile:
 make run        # go run ./packages/cli/cmd/meowmine
 make run-web    # builds React frontend (first run installs node deps), then serves on http://localhost:8080
 make run-web-dev # Vite dev server on :5173 with /api proxied to Go on :8080 (run `make run-web` in another shell)
+make run-curve  # accelerated 8h unattended/office/engaged comparison
+make run-frequency # compare 5m through 4h check-in frequencies
 make build      # compile all local binaries into bin/
 make release    # cross-compile release binaries (win/linux/mac)
 make test       # go test ./...
@@ -71,6 +73,32 @@ meowmine -new       # discard save and start fresh
 ```
 
 Saves live at `~/.meowmine/save.json`. Offline progress catches up when you relaunch (capped at 8h). Press `[L]` in-game to switch between English and 中文 at any time.
+
+### Curve lab
+
+`meowmine-curve` runs the same Go `State.Tick` and `State.ApplyCommand` paths as
+the Web and terminal clients, but advances virtual seconds without sleeping.
+
+```bash
+make build-curve
+./bin/meowmine-curve --duration=8h --runs=20
+./bin/meowmine-curve --duration=8h --checkpoints=1h,4h,8h \
+  --cadences=5m,15m,30m,1h,2h,4h --runs=100 --time-scale=60
+./bin/meowmine-curve --policy=office --duration=72h --check-every=30m --runs=100
+./bin/meowmine-curve --duration=24h --checkpoints=5m,1h,8h,24h --json=/tmp/curve.json
+./bin/meowmine-curve --duration=8h --events=false # isolate the base economy
+./bin/meowmine-curve --duration=8h --runs=20 --time-scale=1   # exact per-second regression
+./bin/meowmine-curve --duration=72h --runs=20 --time-scale=300 # coarse fast preview
+```
+
+The built-in policies make at most one deliberate action per check-in:
+`unattended` never acts, `office` checks hourly, and `engaged` checks every five
+minutes. Reports include median/p90 earnings, balances, actions, GPU counts,
+no-output time, heat throttling, milestones, and raw per-seed checkpoints.
+`--time-scale=N` directly advances the core clock by up to `N` virtual seconds
+per step, cutting the step at every check-in and checkpoint. The default `60`
+is a fast preview. Values above `1` apply events and heat at batch boundaries;
+use `--time-scale=1` when producing final balance evidence.
 
 ## 🛰 SSH server mode
 
@@ -122,6 +150,7 @@ Each client gets their own save keyed by SHA-256 of their SSH public key, stored
 packages/
   core/
     data/                GPU · room · event · skill · merc catalogs
+    curve/               deterministic multi-policy balance runner
     game/                state · economy · tick · events · skills · mercs · research · prestige · save/load
     i18n/                English / 中文 string tables + active-language switch
     update/              Self-update channel
@@ -130,6 +159,7 @@ packages/
       meowmine/          local TUI entry point
       meowmine-ssh/      Wish-based SSH server
       meowmine-sim/      headless simulator (dev)
+      meowmine-curve/    accelerated user-curve lab (dev)
     ui/                  Bubbletea views — dashboard, store, gpus, rooms, skills, log, mercs, lab, prestige
   web/
     cmd/

@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
+	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/game"
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
 )
 
@@ -99,7 +100,7 @@ func (a App) handleSkillsKey(key string) (tea.Model, tea.Cmd) {
 	case "u", "enter":
 		if a.skillsCursor < len(items) {
 			it := items[a.skillsCursor]
-			if err := a.state.UnlockSkill(it.def.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "unlock_skill", ID: it.def.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus("✓ " + it.def.LocalName())

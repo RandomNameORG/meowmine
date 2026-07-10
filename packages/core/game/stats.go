@@ -1,10 +1,6 @@
 package game
 
-import (
-	"time"
-
-	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
-)
+import "github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
 
 // This file exposes read-only, point-in-time rate computations that mirror
 // the tick loop's math. Used by the UI to render live "bill/s", "net/s",
@@ -17,7 +13,7 @@ func (s *State) GPUEarnRatePerSec(g *GPU) float64 {
 	if g.Status != "running" {
 		return 0
 	}
-	now := time.Now().Unix()
+	now := s.NowUnix()
 	if s.IsMiningPaused(now) {
 		return 0
 	}
@@ -123,7 +119,7 @@ func (s *State) SecondsUntilNextHeatTick(roomID string) int {
 	if room.LastHeatTickUnix == 0 {
 		return tickSec
 	}
-	remaining := int64(tickSec) - (time.Now().Unix() - room.LastHeatTickUnix)
+	remaining := int64(tickSec) - (s.NowUnix() - room.LastHeatTickUnix)
 	if remaining < 0 {
 		return 0
 	}
@@ -136,7 +132,7 @@ func (s *State) SecondsUntilNextHeatTick(roomID string) int {
 // SecondsUntilNextBill is the countdown (in whole seconds, 0..60) until
 // the next billing cycle fires.
 func (s *State) SecondsUntilNextBill() int {
-	remaining := 60 - (time.Now().Unix() - s.LastBillUnix)
+	remaining := 60 - (s.NowUnix() - s.LastBillUnix)
 	if remaining < 0 {
 		return 0
 	}
