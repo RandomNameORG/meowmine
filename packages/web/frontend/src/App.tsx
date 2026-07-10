@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Fan, Pause, Play, RotateCcw, X } from "lucide-react";
 import { EventBanner } from "./components/EventBanner";
 import { GameStage } from "./components/GameStage";
 import { Hud } from "./components/Hud";
@@ -18,22 +19,16 @@ import type { Snapshot, TabId } from "./types";
 
 export function App() {
   const { snapshot, message, dispatch } = useSnapshot();
-  const [tab, setTab] = useState<TabId>("store");
-  const stageRef = useRef<HTMLElement>(null);
-  const [stageHeight, setStageHeight] = useState<number | null>(null);
+  const [tab, setTab] = useState<TabId | null>(null);
+
+  const toggleTab = (id: TabId) => setTab((cur) => (cur === id ? null : id));
 
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const update = () => setStageHeight(Math.round(el.getBoundingClientRect().height));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    window.addEventListener("resize", update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTab(null);
     };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
   }, []);
 
   const room = useMemo(
@@ -43,79 +38,104 @@ export function App() {
   const roomName = room?.name ?? "loading";
   const roomFlavor = room?.flavor ?? "loading";
   const status = !snapshot
-    ? { tone: "warn", label: "CONNECTING" }
+    ? { tone: "warn", label: "连接中" }
     : snapshot.state.paused
-      ? { tone: "warn", label: "PAUSED" }
+      ? { tone: "warn", label: "已暂停" }
       : snapshot.state.mining_paused
-        ? { tone: "warn", label: "REBOOTING" }
-        : { tone: "live", label: "MINING" };
-  const toast = snapshot?.last_event
-    ? `${snapshot.last_event.name}: ${snapshot.last_event.text}`
-    : message;
+        ? { tone: "warn", label: "恢复中" }
+        : { tone: "live", label: "挂机中" };
+
+  const reset = () => {
+    if (window.confirm("确定重开当前矿场？现有进度会被清空。")) {
+      dispatch({ action: "reset" });
+    }
+  };
 
   return (
-    <main className="app">
-      <header className="topbar">
+    <main className="game">
+      <div className="stage-viewport">
+        <GameStage snapshot={snapshot} />
+      </div>
+
+      <header className="hud-top">
         <div className="brand">
-          <div className="catmark">M</div>
-          <div>
-            <h1>矿业大亨喵</h1>
+          <div className="catmark" aria-hidden="true">
+            <img
+              src="/assets/2d/spritesheet/characters/player/idle/down-1.png"
+              alt=""
+            />
+          </div>
+          <div className="brand-copy">
+            <h1>MEOWMINE</h1>
             <div className="subtitle">
               <span className={`status-pill ${status.tone}`}>
                 <span className={`status-dot ${status.tone === "warn" ? "warn" : ""}`} />
                 {status.label}
               </span>
-              <span>· {snapshot?.state.kitten_name ?? "—"}</span>
+              <span>{snapshot?.state.kitten_name ?? "矿业大亨喵"}</span>
             </div>
           </div>
         </div>
         {snapshot && <Hud state={snapshot.state} room={room} />}
+        <div className="global-actions" aria-label="矿场控制">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => dispatch({ action: "toggle_pause" })}
+            aria-label={snapshot?.state.paused ? "继续挖矿" : "暂停挖矿"}
+            title={snapshot?.state.paused ? "继续挖矿" : "暂停挖矿"}
+          >
+            {snapshot?.state.paused ? <Play size={17} /> : <Pause size={17} />}
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => dispatch({ action: "vent" })}
+            aria-label="紧急排热"
+            title="紧急排热"
+          >
+            <Fan size={17} />
+          </button>
+          <button
+            type="button"
+            className="icon-button danger"
+            onClick={reset}
+            aria-label="重开矿场"
+            title="重开矿场"
+          >
+            <RotateCcw size={17} />
+          </button>
+        </div>
       </header>
 
-      <section className="layout">
-        <section className="stage-shell" ref={stageRef}>
-          <div className="stage-head">
-            <div className="room-title">
-              <strong>{roomName}</strong>
-              <span>{roomFlavor}</span>
-            </div>
-            <div className="stage-actions">
-              <button type="button" onClick={() => dispatch({ action: "toggle_pause" })}>
-                {snapshot?.state.paused ? "继续" : "暂停"}
-              </button>
-              <button type="button" onClick={() => dispatch({ action: "vent" })}>
-                排热
-              </button>
-              <button type="button" onClick={() => dispatch({ action: "reset" })}>
-                重开
-              </button>
-            </div>
-          </div>
-          <div className="canvas-wrap">
-            <GameStage snapshot={snapshot} />
-            <div className="toast">{toast}</div>
-          </div>
-          <StageFoot room={room} />
-          <EventBanner event={snapshot?.last_event} />
-          <LogStrip log={snapshot?.log ?? []} />
-        </section>
+      <div className="hud-room">
+        <span className="room-kicker">当前矿场</span>
+        <strong>{roomName}</strong>
+        <span className="room-flavor">{roomFlavor}</span>
+      </div>
 
-        <aside
-          className="side"
-          style={stageHeight ? { height: `${stageHeight}px`, maxHeight: `${stageHeight}px` } : undefined}
-        >
-          <Tabs active={tab} onSelect={setTab} />
-          {snapshot && (
-            <PanelHeader tab={tab} snapshot={snapshot} />
-          )}
+      <EventBanner event={snapshot?.last_event} />
+
+      <div className="hud-bottom">
+        <StageFoot room={room} />
+        <LogStrip log={snapshot?.log ?? []} />
+      </div>
+
+      <Tabs active={tab} onSelect={toggleTab} />
+
+      {!snapshot && (
+        <div className="loading-state">
+          <span className="status-dot warn" />
+          {message}
+        </div>
+      )}
+
+      {tab && snapshot && (
+        <aside className="drawer" id="inspector">
+          <PanelHeader tab={tab} snapshot={snapshot} onClose={() => setTab(null)} />
           <section className="panel">
-            {!snapshot ? (
-              <p>{message}</p>
-            ) : tab === "store" ? (
-              <StorePanel
-                snapshot={snapshot}
-                dispatch={(id) => dispatch({ action: "buy_gpu", id })}
-              />
+            {tab === "store" ? (
+              <StorePanel snapshot={snapshot} dispatch={dispatch} />
             ) : tab === "rooms" ? (
               <RoomsPanel snapshot={snapshot} dispatch={dispatch} />
             ) : tab === "gpus" ? (
@@ -133,12 +153,20 @@ export function App() {
             )}
           </section>
         </aside>
-      </section>
+      )}
     </main>
   );
 }
 
-function PanelHeader({ tab, snapshot }: { tab: TabId; snapshot: Snapshot }) {
+function PanelHeader({
+  tab,
+  snapshot,
+  onClose,
+}: {
+  tab: TabId;
+  snapshot: Snapshot;
+  onClose: () => void;
+}) {
   const room = snapshot.rooms.find((r) => r.id === snapshot.state.current_room);
   const ownedGpus = snapshot.gpus.filter((g) => g.room === snapshot.state.current_room);
   const broken = ownedGpus.filter((g) => g.status === "broken").length;
@@ -158,8 +186,13 @@ function PanelHeader({ tab, snapshot }: { tab: TabId; snapshot: Snapshot }) {
 
   return (
     <div className="panel-header">
-      <span className="panel-title">{h.title}</span>
-      <span className="panel-meta">{h.meta}</span>
+      <div className="panel-heading">
+        <span className="panel-title">{h.title}</span>
+        <span className="panel-meta">{h.meta}</span>
+      </div>
+      <button type="button" className="icon-button drawer-close" onClick={onClose} aria-label="关闭面板" title="关闭 · Esc">
+        <X size={15} />
+      </button>
     </div>
   );
 }

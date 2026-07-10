@@ -1,21 +1,23 @@
 @import "tailwindcss";
+@import "./tailwind-overrides.css" layer(overrides);
 
 @theme {
-  --color-bg: oklch(15% 0.012 200);
-  --color-ink: oklch(96% 0.018 145);
-  --color-muted: oklch(70% 0.018 175);
-  --color-panel: oklch(20% 0.014 200);
-  --color-panel-2: oklch(24% 0.014 200);
-  --color-line: oklch(36% 0.020 200);
-  --color-mint: oklch(82% 0.16 155);
-  --color-gold: oklch(85% 0.15 85);
-  --color-orange: oklch(72% 0.18 40);
-  --color-blue: oklch(76% 0.13 240);
-  --color-red: oklch(70% 0.20 22);
+  /* palette sampled from the room pixel art: deep teal-black, phosphor mint, BTC gold */
+  --color-bg: #08120e;
+  --color-ink: #ddeee4;
+  --color-muted: #7c928a;
+  --color-panel: #0d1a15;
+  --color-panel-2: #142620;
+  --color-line: #24392f;
+  --color-mint: #4be08c;
+  --color-gold: #f2b53c;
+  --color-orange: #f07f47;
+  --color-blue: #58b2e8;
+  --color-red: #ec5a4f;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --font-display: var(--font-sans);
+  --font-sans: "Avenir Next", "Noto Sans SC", "PingFang SC", sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace;
+  --font-display: "Silkscreen", "SFMono-Regular", "Cascadia Code", monospace;
 
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -26,10 +28,9 @@
     color-scheme: dark;
     margin: 0;
     background:
-      radial-gradient(ellipse 70% 60% at 80% -10%, oklch(28% 0.06 155 / 0.18), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 10% 110%, oklch(32% 0.08 22 / 0.12), transparent 60%),
-      linear-gradient(180deg, oklch(18% 0.012 200) 0%, var(--color-bg) 100%);
-    color: oklch(from var(--color-ink) l c h / 0.86);
+      radial-gradient(ellipse 90% 70% at 50% -20%, rgb(75 224 140 / 0.06), transparent 60%),
+      var(--color-bg);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     overflow-x: hidden;
   }
@@ -46,9 +47,9 @@
 
 @layer components {
   /* layout */
-  .app { @apply mx-auto grid grid-rows-[auto_1fr] min-h-screen w-full max-w-[1720px]; }
+  .app { @apply mx-auto grid grid-rows-[auto_1fr] min-h-screen w-full max-w-[1440px]; }
   .topbar { @apply sticky top-0 z-10 grid grid-cols-[minmax(220px,1fr)_minmax(0,3fr)] gap-3 px-3 pt-2.5 pb-2.5 border-b border-line/60 bg-bg/80 backdrop-blur items-stretch; }
-  .layout { @apply grid grid-cols-[minmax(520px,0.92fr)_minmax(620px,1.18fr)] gap-3 p-3 min-h-0 items-start; }
+  .layout { @apply grid grid-cols-[minmax(0,1.05fr)_minmax(440px,1fr)] gap-3 p-3 min-h-0 items-start; }
 
   /* brand + status */
   .brand { @apply flex items-center gap-3 min-w-0; }
@@ -95,7 +96,7 @@
 
   /* canvas */
   .canvas-wrap { @apply relative grid place-items-start justify-center p-2 bg-[oklch(8%_0.008_200)]; }
-  canvas { @apply block w-full max-h-[420px] aspect-[16/9] border border-line/40 rounded-md cursor-crosshair bg-[oklch(8%_0.008_200)]; }
+  canvas { @apply block w-full max-h-[260px] aspect-[16/9] border border-line/40 rounded-md cursor-crosshair bg-[oklch(8%_0.008_200)]; }
   .toast { @apply absolute left-4 bottom-4 px-2.5 py-2 rounded-md border border-mint/40 bg-bg/85 text-mint text-[11px] pointer-events-none backdrop-blur-md; max-width: min(520px, calc(100% - 32px)); }
 
   /* stage foot bars */
@@ -224,10 +225,7 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-@media (max-width: 1200px) {
-  .layout { grid-template-columns: 1fr; }
-  .topbar { grid-template-columns: 1fr; }
-  .hud { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 960px) {
   .item-row { grid-template-columns: 50px minmax(0, 1fr); }
   .item-icon { width: 50px; height: 50px; }
 }

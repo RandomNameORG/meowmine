@@ -1,19 +1,30 @@
 import { useEffect } from "react";
+import {
+  BarChart3,
+  BookOpenText,
+  Boxes,
+  Cpu,
+  Map,
+  ShieldCheck,
+  ShoppingBag,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import type { TabId } from "../types";
 
-const TABS: ReadonlyArray<readonly [TabId, string, string, string]> = [
-  ["store", "商店", "S", "1"],
-  ["rooms", "房间", "R", "2"],
-  ["gpus", "显卡", "G", "3"],
-  ["defense", "防御", "D", "4"],
-  ["skills", "技能", "T", "5"],
-  ["mercs", "雇佣", "H", "6"],
-  ["log", "日志", "L", "7"],
-  ["stats", "状态", "I", "8"],
+const TABS: ReadonlyArray<readonly [TabId, string, LucideIcon, string]> = [
+  ["store", "商店", ShoppingBag, "1"],
+  ["gpus", "机群", Cpu, "2"],
+  ["rooms", "房间", Map, "3"],
+  ["defense", "安防", ShieldCheck, "4"],
+  ["skills", "研究", Boxes, "5"],
+  ["mercs", "雇员", Users, "6"],
+  ["log", "日志", BookOpenText, "7"],
+  ["stats", "数据", BarChart3, "8"],
 ];
 
 interface Props {
-  active: TabId;
+  active: TabId | null;
   onSelect: (id: TabId) => void;
 }
 
@@ -32,18 +43,20 @@ export function Tabs({ active, onSelect }: Props) {
   }, [onSelect]);
 
   return (
-    <nav className="tabs">
-      {TABS.map(([id, label, icon, key]) => (
+    <nav className="dock" aria-label="矿场功能">
+      {TABS.map(([id, label, Icon, key]) => (
         <button
           key={id}
           type="button"
           className={id === active ? "active" : ""}
-          title={`${label}  (${key})`}
+          title={`${label} · ${key}`}
+          aria-label={label}
+          aria-current={id === active ? "page" : undefined}
           onClick={() => onSelect(id)}
         >
-          <span className="tab-icon" aria-hidden="true">{icon}</span>
-          <span className="tab-label">{label}</span>
-          <kbd className="kbd">{key}</kbd>
+          <span className="dock-key" aria-hidden="true">{key}</span>
+          <Icon className="dock-icon" size={19} strokeWidth={1.8} aria-hidden="true" />
+          <span className="dock-label">{label}</span>
         </button>
       ))}
     </nav>
