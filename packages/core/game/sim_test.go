@@ -102,11 +102,78 @@ func TestSimLongRunSanity(t *testing.T) {
 	}
 }
 
+// TestSimUnattended24hKeepsLastRigAlive locks the absence-safety invariant
+// (idle-safety rule 3 in docs/research/office-idle-single-engine.md): a
+// player who walks away for a full day must never come back to a dead fleet.
+// Natural wear pins the last running rig at 0h and half output instead of
+// breaking it, so at least one GPU is running on every tick and the run
+// still produces BTC in its final hour. This is what makes the office-idle
+// cadence viable — without it, wear + heat kill an unattended fleet within
+// a workday (measured 2026-07-09 baseline).
+func TestSimUnattended24hKeepsLastRigAlive(t *testing.T) {
+	withTempHome(t)
+	for _, seed := range []int64{1, 2, 3} {
+		var lifetimeAt23h float64
+		s := runSimWithProbe(t, seed, 24*3600, func(i int, s *State) {
+			running := 0
+			for _, g := range s.GPUs {
+				if g.Status == "running" {
+					running++
+				}
+			}
+			if running == 0 {
+				t.Fatalf("seed %d: zero running GPUs at tick %d", seed, i)
+			}
+			if i == 23*3600 {
+				lifetimeAt23h = s.LifetimeEarned
+			}
+		})
+		if s.LifetimeEarned <= lifetimeAt23h {
+			t.Errorf("seed %d: no output in final unattended hour (23h=%.4f, 24h=%.4f)",
+				seed, lifetimeAt23h, s.LifetimeEarned)
+		}
+	}
+}
+
+// TestRepairWornOutLimpingGPU asserts the limping last rig is repairable
+// like a broken one: repair restores durability and full-speed status.
+func TestRepairWornOutLimpingGPU(t *testing.T) {
+	withTempHome(t)
+	SeedRNG(7)
+	s := NewState("limp-test")
+	s.SetDifficulty("normal")
+	s.LastTickUnix = simTestBaseUnix
+
+	var rig *GPU
+	for _, g := range s.GPUs {
+		if g.Status == "running" {
+			rig = g
+			break
+		}
+	}
+	if rig == nil {
+		t.Fatal("no running starter GPU")
+	}
+	rig.HoursLeft = 0.0001 // one tick from exhaustion
+	s.Tick(simTestBaseUnix + 1)
+
+	if rig.Status != "running" || rig.HoursLeft != 0 {
+		t.Fatalf("last rig should limp at 0h, got status=%q hours=%v", rig.Status, rig.HoursLeft)
+	}
+	if !s.GPUWornOut(rig) {
+		t.Fatal("GPUWornOut should report the limping rig")
+	}
+	s.BTC = 100000
+	if err := s.RepairGPU(rig.InstanceID); err != nil {
+		t.Fatalf("RepairGPU on limping rig: %v", err)
+	}
+	if rig.HoursLeft <= 0 || s.GPUWornOut(rig) {
+		t.Fatalf("repair should restore durability, got hours=%v", rig.HoursLeft)
+	}
+}
+
 // TestSimDeterministicGameState asserts that two fresh runs with the same
-// seed produce identical *game* fields. Timestamp fields stamped via
-// time.Now() inside appendLog/ShipsAt drift by milliseconds between runs and
-// are intentionally excluded — this test is about game logic determinism,
-// not wall-clock bookkeeping.
+// seed produce identical game fields under the shared virtual clock.
 func TestSimDeterministicGameState(t *testing.T) {
 	withTempHome(t)
 	a := runSim(t, 42, 1800)
@@ -124,9 +191,6 @@ func TestSimDeterministicGameState(t *testing.T) {
 	}
 	if a.Reputation != b.Reputation {
 		t.Errorf("Reputation drift: %d vs %d", a.Reputation, b.Reputation)
-	}
-	if a.Karma != b.Karma {
-		t.Errorf("Karma drift: %d vs %d", a.Karma, b.Karma)
 	}
 	if len(a.GPUs) != len(b.GPUs) {
 		t.Errorf("GPU count drift: %d vs %d", len(a.GPUs), len(b.GPUs))
@@ -334,16 +398,16 @@ func TestSimMarketPriceInvariants(t *testing.T) {
 //
 // Per-tick, the probe zeroes EventCooldown *after* MaybeFireEvent has
 // already run — so the count of fires is accurate, but the NEXT tick sees a
-// clean cooldown map. This is load-bearing: MaybeFireEvent's cooldown
-// bookkeeping uses wall-clock time.Now() (see events.go), which in a rapid
-// sim means every event goes on effectively-permanent cooldown after one
-// fire. Without this reset, total fires saturates at the
-// eligible-event count and hides the effect of EventFreqMult entirely.
+// clean cooldown map. This isolates the frequency multiplier from individual
+// event cooldown lengths, so the test measures the intended difficulty knob.
 func TestSimCryptoWinterWiderSwingsAndMoreEvents(t *testing.T) {
 	const ticks = 21600 // 6 virtual hours
 	const seed = int64(1)
 
-	type runStats struct{ min, max float64; fires, prevEvents int }
+	type runStats struct {
+		min, max          float64
+		fires, prevEvents int
+	}
 
 	runDiff := func(diff string) *runStats {
 		p := &runStats{min: 1.0, max: 1.0}

@@ -13,7 +13,6 @@ export function SkillsPanel({ snapshot, dispatch }: Props) {
     <>
       <div className="flex gap-2 mb-2 text-[11px] text-muted">
         <span><span className="text-gold">TP</span> {snapshot.state.tech_point}</span>
-        <span><span className="text-gold">碎片</span> {snapshot.state.research_frags}</span>
       </div>
       <div className="list">
         {visible.map((skill) => {

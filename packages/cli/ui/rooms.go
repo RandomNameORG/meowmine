@@ -57,6 +57,9 @@ func (a App) renderRoomsView() string {
 		lines = append(lines, lipgloss.NewStyle().Foreground(AccentPurple).Italic(true).Render("  "+sel.LocalFlavor()))
 		lines = append(lines, DimStyle.Render(i18n.T("rooms.stats", sel.BaseCooling, sel.ElectricCostMult, sel.ThreatBase)))
 	}
+	if q := a.renderQueueLine(); q != "" {
+		lines = append(lines, "", q)
+	}
 
 	lines = append(lines, "")
 	curRoomDef, _ := data.RoomByID(a.state.CurrentRoom)
@@ -72,17 +75,17 @@ func (a App) renderRoomsView() string {
 		for _, d := range defenseDims {
 			lvl := levels[d.Dim]
 			next := (lvl + 1) * 250
-			frags := game.DefenseFragsForLevel(lvl)
+			tp := game.DefenseTPForLevel(lvl)
 			style := DimStyle
 			if lvl >= game.MaxDefenseLevel {
 				style = lipgloss.NewStyle().Foreground(OppGreen)
 			}
-			fragSuffix := ""
-			if frags > 0 {
-				fragSuffix = fmt.Sprintf(" + %d frags", frags)
+			tpSuffix := ""
+			if tp > 0 {
+				tpSuffix = fmt.Sprintf(" + %d TP", tp)
 			}
 			lines = append(lines, style.Render(fmt.Sprintf("  [%s] %-8s  lv %d/%d   next %s%s",
-				d.Key, i18n.T(d.I18n), lvl, game.MaxDefenseLevel, game.FmtBTCInt(next), fragSuffix)))
+				d.Key, i18n.T(d.I18n), lvl, game.MaxDefenseLevel, game.FmtBTCInt(next), tpSuffix)))
 		}
 	}
 	return PanelStyle.Width(fitWidth(100, a.w)).Render(strings.Join(lines, "\n"))
@@ -102,16 +105,29 @@ func (a App) handleRoomsKey(key string) (tea.Model, tea.Cmd) {
 	case "u":
 		if a.roomsCursor < len(rooms) {
 			sel := rooms[a.roomsCursor]
-			if err := a.state.UnlockRoom(sel.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "unlock_room", ID: sel.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.unlocked", sel.LocalName()))
 			}
 		}
+	case "Q":
+		if a.roomsCursor < len(rooms) {
+			sel := rooms[a.roomsCursor]
+			cmd := game.Command{Action: "queue_add", Queued: &game.Command{Action: "unlock_room", ID: sel.ID}}
+			if err := a.state.ApplyCommand(cmd); err != nil {
+				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
+			} else {
+				a = a.withStatus(i18n.T("status.queued", sel.LocalName()))
+			}
+		}
+	case "X":
+		_ = a.state.ApplyCommand(game.Command{Action: "queue_clear"})
+		a = a.withStatus(i18n.T("status.queue_cleared"))
 	case "enter":
 		if a.roomsCursor < len(rooms) {
 			sel := rooms[a.roomsCursor]
-			if err := a.state.SwitchRoom(sel.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "switch_room", ID: sel.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.now_in", sel.LocalName()))
@@ -127,7 +143,7 @@ func (a App) handleRoomsKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 		if dim != "" {
-			if err := a.state.UpgradeDefense(dim); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "upgrade_defense", Dim: dim}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.defense_up", label))

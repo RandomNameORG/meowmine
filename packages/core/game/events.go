@@ -2,8 +2,8 @@ package game
 
 import (
 	"fmt"
+	"math"
 	"math/rand"
-	"time"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
@@ -12,7 +12,19 @@ import (
 // MaybeFireEvent rolls once to decide if an event should fire now, and if so
 // resolves it. Called by the UI tick. Target: one event every 5-10 minutes.
 func (s *State) MaybeFireEvent() *data.EventDef {
-	now := time.Now().Unix()
+	return s.MaybeFireEventWindow(1)
+}
+
+// MaybeFireEventWindow rolls once for a batch of virtual seconds. It converts
+// the per-second hazard into a window probability, so accelerated balance
+// previews keep roughly the same event cadence while applying effects at the
+// batch boundary. A window can resolve at most one event; use one-second calls
+// for exact event sequencing.
+func (s *State) MaybeFireEventWindow(seconds int64) *data.EventDef {
+	if seconds < 1 {
+		seconds = 1
+	}
+	now := s.NowUnix()
 	roomDef, ok := data.RoomByID(s.CurrentRoom)
 	if !ok {
 		return nil
@@ -48,14 +60,20 @@ func (s *State) MaybeFireEvent() *data.EventDef {
 		return nil
 	}
 
-	baseFire := 0.04 + roomDef.ThreatBase*0.4
-	if baseFire > 0.12 {
-		baseFire = 0.12
-	}
+	// MaybeFireEvent is called once per second by every host. Start from an
+	// approximately 7.5-minute interval and let room risk move that cadence
+	// modestly; the old 4-12% per-second roll produced about 58 events/hour.
+	baseFire := (1.0 / 450.0) * (0.85 + roomDef.ThreatBase*2.0)
 	baseFire *= s.DifficultyThreatMult()
 	baseFire *= s.DifficultyEventFreqMult()
 	// Rich-cat tax: flush players attract more attention.
 	baseFire *= 1.0 + s.GreedScore()
+	if baseFire > 1.0/180.0 {
+		baseFire = 1.0 / 180.0
+	}
+	if seconds > 1 {
+		baseFire = 1.0 - math.Pow(1.0-baseFire, float64(seconds))
+	}
 	if rand.Float64() > baseFire {
 		return nil
 	}
@@ -83,12 +101,12 @@ func (s *State) MaybeFireEvent() *data.EventDef {
 }
 
 // eventGatePasses returns false when the event should NOT fire under the
-// current state (e.g. Police only shows up when Karma/Rep are low, Celeb
+// current state (e.g. Police only shows up when Rep is low, Celeb
 // interviews only happen once you have some assets to show off).
 func (s *State) eventGatePasses(id string) bool {
 	switch id {
 	case "police_visit":
-		return s.Karma < -30 || s.Reputation < -50
+		return s.Reputation < -50
 	case "celeb_interview":
 		return s.LifetimeEarned > 50_000
 	case "group_chat_sos":
@@ -120,7 +138,7 @@ func (s *State) applyEvent(e data.EventDef) {
 	if e.ID == "market_crash" {
 		s.MarketCrashCount++
 	}
-	now := time.Now().Unix()
+	now := s.NowUnix()
 
 	for _, eff := range e.Effects {
 		switch eff.Kind {
@@ -268,6 +286,10 @@ func (s *State) tryStealGPUs(eff data.EventEffect) {
 		return
 	}
 	for i := 0; i < count && len(candidates) > 0; i++ {
+		if len(candidates) == 1 {
+			s.appendLog("opportunity", i18n.T("log.event.thief.defended"))
+			break
+		}
 		if rand.Float64() > chance {
 			s.appendLog("opportunity", i18n.T("log.event.thief.defended"))
 			continue
@@ -301,6 +323,11 @@ func (s *State) damageRandomGPU(amount float64) {
 	_, _, _, dur := s.GPUStats(victim)
 	victim.HoursLeft -= dur * amount
 	if victim.HoursLeft <= 0 {
+		if len(candidates) == 1 {
+			victim.HoursLeft = dur * 0.1
+			s.appendLog("threat", i18n.T("log.event.gpu.damaged"))
+			return
+		}
 		victim.HoursLeft = 0
 		victim.Status = "broken"
 		s.appendLog("threat", i18n.T("log.event.gpu.broken"))
@@ -331,6 +358,11 @@ func (s *State) damageRandomOCGPU(amount float64) {
 	_, _, _, dur := s.GPUStats(victim)
 	victim.HoursLeft -= dur * amount
 	if victim.HoursLeft <= 0 {
+		if len(candidates) == 1 {
+			victim.HoursLeft = dur * 0.1
+			s.appendLog("threat", i18n.T("log.event.surge.damaged"))
+			return
+		}
 		victim.HoursLeft = 0
 		victim.Status = "broken"
 		s.appendLog("threat", i18n.T("log.event.gpu.broken"))
@@ -341,8 +373,13 @@ func (s *State) damageRandomOCGPU(amount float64) {
 
 func (s *State) burnCurrentRoom() {
 	destroyed := 0
+	preserved := false
 	for _, g := range s.GPUs {
 		if g.Room == s.CurrentRoom && g.Status == "running" {
+			if !preserved {
+				preserved = true
+				continue
+			}
 			g.Status = "broken"
 			g.HoursLeft = 0
 			destroyed++
@@ -366,16 +403,10 @@ func (s *State) RepairAllBroken() (int, int) {
 	}
 	cands := []candidate{}
 	for _, g := range s.GPUs {
-		if g.Status != "broken" {
+		if g.Status != "broken" && !s.GPUWornOut(g) {
 			continue
 		}
-		price := 3000
-		if def, ok := data.GPUByID(g.DefID); ok {
-			price = def.Price
-		}
-		baseCost := price * 3 / 10
-		cost := int(float64(baseCost) * s.RepairCostMult())
-		cands = append(cands, candidate{id: g.InstanceID, cost: cost})
+		cands = append(cands, candidate{id: g.InstanceID, cost: s.repairCost(g)})
 	}
 	if len(cands) == 0 {
 		return 0, 0
@@ -400,23 +431,17 @@ func (s *State) RepairAllBroken() (int, int) {
 	return repaired, totalCost
 }
 
-// RepairGPU repairs a broken GPU. PCB Surgery cuts the cost in half.
+// RepairGPU repairs a broken GPU, or a worn-out limping one (see
+// State.GPUWornOut). PCB Surgery cuts the cost in half.
 func (s *State) RepairGPU(instanceID int) error {
 	for _, g := range s.GPUs {
 		if g.InstanceID != instanceID {
 			continue
 		}
-		if g.Status != "broken" {
+		if g.Status != "broken" && !s.GPUWornOut(g) {
 			return fmt.Errorf("not broken")
 		}
-		var price int
-		if def, ok := data.GPUByID(g.DefID); ok {
-			price = def.Price
-		} else {
-			price = 3000
-		}
-		baseCost := price * 3 / 10
-		cost := int(float64(baseCost) * s.RepairCostMult())
+		cost := s.repairCost(g)
 		if s.BTC < float64(cost) {
 			return fmt.Errorf("need %s to repair", FmtBTCInt(cost))
 		}

@@ -9,7 +9,7 @@ func TestStartResearchLockedByDefault(t *testing.T) {
 	withTempHome(t)
 	s := NewState("NoRD")
 	s.BTC = 99999
-	s.ResearchFrags = 999
+	s.TechPoint = 999
 	if err := s.StartResearch(1, []string{"efficiency", "undervolt"}); err == nil {
 		t.Error("should be gated behind rd unlock")
 	}
@@ -64,7 +64,7 @@ func TestPrintMEOWCoreConsumesResources(t *testing.T) {
 	})
 	// Give resources; ensure alley has room (start has 1 GPU, 4 slots).
 	s.BTC = 10000
-	s.ResearchFrags = 100
+	s.TechPoint = 100
 	before := len(s.GPUs)
 	if err := s.PrintMEOWCore("bp_test"); err != nil {
 		t.Fatalf("print: %v", err)
@@ -148,6 +148,6 @@ func unlockRDFixture(t *testing.T) *State {
 	_ = s.UnlockSkill("undervolt_ii")
 	_ = s.UnlockSkill("rd_unlock")
 	s.BTC = 99999
-	s.ResearchFrags = 999
+	s.TechPoint = 999
 	return s
 }

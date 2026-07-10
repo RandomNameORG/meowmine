@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
+	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/game"
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
 )
 
@@ -56,9 +57,6 @@ func (a App) renderMasteryView() string {
 		lines = append(lines, nameLine, statLine, "")
 	}
 
-	lines = append(lines,
-		DimStyle.Render(i18n.T("mastery.alchemy_note")))
-
 	return PanelStyle.Width(fitWidth(90, a.w)).Render(strings.Join(lines, "\n"))
 }
 
@@ -76,7 +74,7 @@ func (a App) handleMasteryKey(key string) (tea.Model, tea.Cmd) {
 	case "u", "enter":
 		if a.masteryCursor < len(tracks) {
 			t := tracks[a.masteryCursor]
-			if _, err := a.state.LevelUpMastery(t.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "level_mastery", ID: t.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.mastery_up", t.LocalName()))

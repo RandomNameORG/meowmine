@@ -96,7 +96,6 @@ type State struct {
 	BTC           float64               `json:"btc"`
 	TechPoint     int                   `json:"tech_point"`
 	Reputation    int                   `json:"reputation"`
-	Karma         int                   `json:"karma"`
 	CurrentRoom   string                `json:"current_room"`
 	Rooms         map[string]*RoomState `json:"rooms"`
 	GPUs          []*GPU                `json:"gpus"`
@@ -111,11 +110,15 @@ type State struct {
 	Paused        bool                  `json:"paused"`
 	StartedUnix   int64                 `json:"started_unix"`
 
+	// Queue holds scheduled orders executed by Tick when affordable — see
+	// queue.go. Absent from old saves (omitempty), which load as an empty
+	// queue.
+	Queue []Command `json:"queue,omitempty"`
+
 	// Progression systems.
 	UnlockedSkills map[string]bool `json:"unlocked_skills"`
 	Mercs          []*Merc         `json:"mercs"`
 	NextMercID     int             `json:"next_merc_id"`
-	ResearchFrags  int             `json:"research_frags"`
 	ActiveResearch *Research       `json:"active_research,omitempty"`
 	Blueprints     []*Blueprint    `json:"blueprints"`
 	NextBlueprintN int             `json:"next_blueprint_n"`
@@ -132,6 +135,9 @@ type State struct {
 	LifetimeEarned float64 `json:"lifetime_earned"`
 	// LegacyPoints spent / available this run. True cross-run LP lives in legacy.json.
 	LegacyAvailable int `json:"legacy_available"`
+	// LegacyEfficiencyBoost is snapshotted when a run is created or loaded.
+	// Keeping it on State avoids a filesystem read in every GPU rate calculation.
+	LegacyEfficiencyBoost float64 `json:"legacy_efficiency_boost,omitempty"`
 
 	// LifetimeMilestonesPaid is the high-water mark into lifetimeMilestones
 	// (achievements.go). Each elapsed tier pays a one-shot TP bounty; the
@@ -208,6 +214,23 @@ func NewState(kittenName string) *State {
 	return newStateWithLegacy(kittenName, LoadLegacy())
 }
 
+// NewFirstRunState creates a clean first-run state without reading the local
+// prestige store. Balance tools use this so results do not depend on whoever
+// happens to run them; shipped clients should continue to call NewState.
+func NewFirstRunState(kittenName string) *State {
+	return newStateWithLegacy(kittenName, nil)
+}
+
+// NowUnix returns the state's authoritative clock. Hosts advance it through
+// Tick: the Web host supplies wall time, while simulators supply virtual time.
+// The fallback only matters for legacy or hand-built states with no tick yet.
+func (s *State) NowUnix() int64 {
+	if s.LastTickUnix > 0 {
+		return s.LastTickUnix
+	}
+	return time.Now().Unix()
+}
+
 // newStateWithLegacy is the internal constructor that also applies cross-run
 // legacy bonuses at new-game time.
 func newStateWithLegacy(kittenName string, legacy *LegacyStore) *State {
@@ -218,7 +241,6 @@ func newStateWithLegacy(kittenName string, legacy *LegacyStore) *State {
 		BTC:            150,
 		TechPoint:      0,
 		Reputation:     0,
-		Karma:          0,
 		CurrentRoom:    "alley",
 		Rooms:          map[string]*RoomState{},
 		GPUs:           []*GPU{},
@@ -233,7 +255,6 @@ func newStateWithLegacy(kittenName string, legacy *LegacyStore) *State {
 		UnlockedSkills: map[string]bool{},
 		Mercs:          []*Merc{},
 		NextMercID:     1,
-		ResearchFrags:  0,
 		Blueprints:     []*Blueprint{},
 		NextBlueprintN: 1,
 		LegacyAvailable: 0,
@@ -258,6 +279,7 @@ func newStateWithLegacy(kittenName string, legacy *LegacyStore) *State {
 
 	// Apply legacy bonuses at start.
 	if legacy != nil {
+		s.LegacyEfficiencyBoost = legacy.EfficiencyBoost
 		if legacy.StarterCash > 0 {
 			s.BTC += legacy.StarterCash
 			s.appendLog("opportunity", i18n.T("log.legacy.cash", FmtBTC(legacy.StarterCash)))
@@ -350,7 +372,7 @@ func (s *State) addGPU(defID, room string, shipping bool) *GPU {
 	if shipping {
 		g.Status = "shipping"
 		total := int64(30 + rand.Intn(150))
-		g.ShipsAt = time.Now().Unix() + total
+		g.ShipsAt = s.NowUnix() + total
 		g.ShipTotalSec = total
 	}
 	s.GPUs = append(s.GPUs, g)
@@ -421,17 +443,17 @@ func (s *State) SellGPU(instanceID int) error {
 				name = def.LocalName()
 			}
 			value := float64(base) * s.ScrapValueMult() * s.MasteryScrapMult()
-			// Also grant 1-3 research fragments. Mastery scales the yield.
-			rawFrags := 1 + rand.Intn(3)
-			frags := int(float64(rawFrags) * s.MasteryFragMult())
-			if frags < rawFrags {
-				frags = rawFrags
+			// Also grant 1-3 tech points. Mastery scales the yield.
+			rawTP := 1 + rand.Intn(3)
+			tp := int(float64(rawTP) * s.MasteryScrapTPMult())
+			if tp < rawTP {
+				tp = rawTP
 			}
 			s.BTC += value
-			s.ResearchFrags += frags
+			s.TechPoint += tp
 			s.GPUs = append(s.GPUs[:i], s.GPUs[i+1:]...)
 			s.TotalGPUsScrapped++
-			s.appendLog("info", i18n.T("log.gpu.scrapped", name, FmtBTC(value), frags))
+			s.appendLog("info", i18n.T("log.gpu.scrapped", name, FmtBTC(value), tp))
 			if s.MarketPrice > 1.5 {
 				s.grantAchievement("peak_sell")
 			}
@@ -497,7 +519,7 @@ func (s *State) blueprintTier(id string) int {
 
 func (s *State) appendLog(category, text string) {
 	s.Log = append(s.Log, LogEntry{
-		Time:     time.Now().Unix(),
+		Time:     s.NowUnix(),
 		Category: category,
 		Text:     text,
 	})
@@ -556,7 +578,14 @@ func Load() (*State, error) {
 		}
 		return nil, err
 	}
-	return LoadFrom(b)
+	s, err := LoadFrom(b)
+	if err != nil {
+		return nil, err
+	}
+	if s.LegacyEfficiencyBoost == 0 {
+		s.LegacyEfficiencyBoost = LoadLegacy().EfficiencyBoost
+	}
+	return s, nil
 }
 
 // LoadFrom parses raw save bytes and backfills any missing fields so saves
@@ -570,11 +599,19 @@ func LoadFrom(b []byte) (*State, error) {
 	// intermediate, auto-sold at ~$300). Fold any legacy money into the
 	// single BTC balance. The tiny residual BTC from that era is already
 	// in s.BTC via the json tag and is numerically negligible.
+	// Likewise, research fragments were merged into TechPoint (1 frag = 1 TP)
+	// when the upgrade economy collapsed to a single currency.
 	var legacy struct {
-		Money float64 `json:"money"`
+		Money         float64 `json:"money"`
+		ResearchFrags int     `json:"research_frags"`
 	}
-	if err := json.Unmarshal(b, &legacy); err == nil && legacy.Money > 0 {
-		s.BTC += legacy.Money
+	if err := json.Unmarshal(b, &legacy); err == nil {
+		if legacy.Money > 0 {
+			s.BTC += legacy.Money
+		}
+		if legacy.ResearchFrags > 0 {
+			s.TechPoint += legacy.ResearchFrags
+		}
 	}
 	s.ensureInit()
 	// Apply the player's persisted language choice to the i18n singleton.
@@ -666,7 +703,7 @@ func (s *State) ensureInit() {
 		// using the remaining ShipsAt window so the UI's progress math doesn't
 		// divide by zero. Past arrival, leave at 0 — Tick() will flip Status anyway.
 		if g.Status == "shipping" && g.ShipTotalSec == 0 {
-			if remaining := g.ShipsAt - time.Now().Unix(); remaining > 0 {
+			if remaining := g.ShipsAt - s.NowUnix(); remaining > 0 {
 				g.ShipTotalSec = remaining
 			}
 		}

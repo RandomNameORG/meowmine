@@ -7,8 +7,15 @@ export interface Snapshot {
   mercs: Merc[];
   merc_defs: MercDef[];
   log: LogEntry[];
+  queue: QueueItem[];
   last_event?: GameEvent;
   ok: boolean;
+}
+
+export interface QueueItem {
+  index: number;
+  action: string;
+  label: string;
 }
 
 export interface GameState {
@@ -16,9 +23,7 @@ export interface GameState {
   btc: number;
   btc_fmt: string;
   tech_point: number;
-  research_frags: number;
   reputation: number;
-  karma: number;
   current_room: string;
   paused: boolean;
   market_price: number;
@@ -136,6 +141,8 @@ export interface ActionRequest {
   id?: string;
   dim?: string;
   instance_id?: number;
+  amount?: number;
+  queued?: ActionRequest;
 }
 
 export type TabId =

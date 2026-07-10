@@ -19,7 +19,6 @@ export function StatsPanel({ snapshot }: Props) {
           <div className="facts">
             <span className="fact">broken {broken}</span>
             <span className="fact">TP {snapshot.state.tech_point}</span>
-            <span className="fact">frags {snapshot.state.research_frags}</span>
           </div>
         </article>
         {room && (
@@ -41,7 +40,6 @@ export function StatsPanel({ snapshot }: Props) {
             <span className="tag">{snapshot.state.reputation}</span>
           </div>
           <div className="facts">
-            <span className="fact">karma {snapshot.state.karma}</span>
             <span className="fact">life {snapshot.state.lifetime_earned_fmt}</span>
           </div>
         </article>

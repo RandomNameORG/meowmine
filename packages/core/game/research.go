@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"math/rand"
-	"time"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
 )
@@ -13,18 +12,17 @@ var ResearchBoosts = []string{"efficiency", "undervolt", "durability"}
 
 // ResearchTierInfo describes the gate and cost per MEOWCore tier.
 type ResearchTierInfo struct {
-	Tier      int
-	Name      string
-	Duration  int // seconds of real-time research
-	Frags     int
-	Money     int
-	MinLvl    int // TP total required to access
+	Tier     int
+	Name     string
+	Duration int // seconds of real-time research
+	TP       int
+	Money    int
 }
 
 var researchTiers = []ResearchTierInfo{
-	{Tier: 1, Name: "MEOWCore v1", Duration: 900, Frags: 20, Money: 2000, MinLvl: 0},
-	{Tier: 2, Name: "MEOWCore v2", Duration: 1800, Frags: 50, Money: 8000, MinLvl: 8},
-	{Tier: 3, Name: "MEOWCore Purrfect", Duration: 3600, Frags: 120, Money: 25000, MinLvl: 16},
+	{Tier: 1, Name: "MEOWCore v1", Duration: 900, TP: 20, Money: 2000},
+	{Tier: 2, Name: "MEOWCore v2", Duration: 1800, TP: 50, Money: 8000},
+	{Tier: 3, Name: "MEOWCore Purrfect", Duration: 3600, TP: 120, Money: 25000},
 }
 
 func ResearchTiers() []ResearchTierInfo { return researchTiers }
@@ -55,18 +53,18 @@ func (s *State) StartResearch(tier int, boosts []string) error {
 	if info == nil {
 		return fmt.Errorf("bad tier")
 	}
-	if s.ResearchFrags < info.Frags {
-		return fmt.Errorf("need %d research fragments, have %d", info.Frags, s.ResearchFrags)
+	if s.TechPoint < info.TP {
+		return fmt.Errorf("need %d TP, have %d", info.TP, s.TechPoint)
 	}
 	if s.BTC < float64(info.Money) {
 		return fmt.Errorf("need %s, have %s", FmtBTCInt(info.Money), FmtBTC(s.BTC))
 	}
-	s.ResearchFrags -= info.Frags
+	s.TechPoint -= info.TP
 	s.BTC -= float64(info.Money)
 	s.ActiveResearch = &Research{
 		BlueprintTier: tier,
 		Boosts:        append([]string{}, boosts...),
-		StartedAt:     time.Now().Unix(),
+		StartedAt:     s.NowUnix(),
 		DurationSec:   info.Duration,
 	}
 	s.appendLog("info", i18n.T("log.research.started", info.Name, info.Duration))
@@ -78,7 +76,7 @@ func (s *State) ResearchProgress() float64 {
 	if s.ActiveResearch == nil {
 		return 0
 	}
-	elapsed := time.Now().Unix() - s.ActiveResearch.StartedAt
+	elapsed := s.NowUnix() - s.ActiveResearch.StartedAt
 	if elapsed >= int64(s.ActiveResearch.DurationSec) {
 		return 1.0
 	}
@@ -123,7 +121,7 @@ func (s *State) advanceResearch(now int64) {
 }
 
 // PrintMEOWCore instantiates a MEOWCore GPU from a researched blueprint.
-// Costs: 30% of the original research money + 20% frags, and a room slot.
+// Costs: 30% of the original research money + 20% TP, and a room slot.
 func (s *State) PrintMEOWCore(blueprintID string) error {
 	bp := s.BlueprintByID(blueprintID)
 	if bp == nil {
@@ -140,18 +138,18 @@ func (s *State) PrintMEOWCore(blueprintID string) error {
 		return fmt.Errorf("bad blueprint tier")
 	}
 	cost := info.Money * 3 / 10
-	frags := info.Frags / 5
+	tp := info.TP / 5
 	if s.BTC < float64(cost) {
 		return fmt.Errorf("need %s to print", FmtBTCInt(cost))
 	}
-	if s.ResearchFrags < frags {
-		return fmt.Errorf("need %d fragments to print", frags)
+	if s.TechPoint < tp {
+		return fmt.Errorf("need %d TP to print", tp)
 	}
 	if !s.RoomHasFreeSlot(s.CurrentRoom) {
 		return fmt.Errorf("no free slot in this room")
 	}
 	s.BTC -= float64(cost)
-	s.ResearchFrags -= frags
+	s.TechPoint -= tp
 	s.addMEOWCore(bp, s.CurrentRoom)
 	s.appendLog("opportunity", i18n.T("log.research.printed", bpName(bp.Tier), joinStrs(bp.Boosts)))
 	return nil

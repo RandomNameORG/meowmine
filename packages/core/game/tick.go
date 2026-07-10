@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"math/rand"
-	"time"
 
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/data"
 	"github.com/RandomNameORG/kitten-crypto-mining-ventures/packages/core/i18n"
@@ -86,6 +85,7 @@ func (s *State) Tick(now int64) {
 	s.advanceSyndicate(now)
 	s.advanceResearch(now)
 	s.payWages(now)
+	s.advanceQueue(now)
 	s.advanceAutoRepair(now)
 	s.CheckAchievements()
 }
@@ -116,7 +116,7 @@ func (s *State) advanceAutoRepair(now int64) {
 	s.LastAutoRepairUnix = now
 	burst := s.HasSkill("auto_repair_iii")
 	for _, g := range s.GPUs {
-		if g.Status != "broken" {
+		if g.Status != "broken" && !s.GPUWornOut(g) {
 			continue
 		}
 		_ = s.RepairGPU(g.InstanceID)
@@ -185,10 +185,37 @@ func (s *State) GPUStats(g *GPU) (eff, pow, heat, dur float64) {
 	return
 }
 
+// wornOutEarnFactor is the output multiplier for the last running rig once
+// natural wear exhausts its durability. Absence safety (idle-safety rule 3 in
+// docs/research/office-idle-single-engine.md): the final rig limps instead of
+// dying, so an unattended day never ends at zero output — but limping is
+// half speed, so repair still matters.
+const wornOutEarnFactor = 0.5
+
+// GPUWornOut reports whether g is a limping last rig: still running with its
+// durability exhausted. Such a GPU earns at wornOutEarnFactor and is
+// repairable exactly like a broken one.
+func (s *State) GPUWornOut(g *GPU) bool {
+	if g.Status != "running" || g.HoursLeft > 0 {
+		return false
+	}
+	_, _, _, dur := s.GPUStats(g)
+	return dur > 0
+}
+
 // advanceMining advances BTC earnings, volt draw, heat.
 func (s *State) advanceMining(now int64, dt float64) {
 	miningPaused := s.IsMiningPaused(now)
 	earnMult := s.earnMultiplier(now)
+
+	// Fleet-wide running count, decremented as GPUs break below, so the
+	// last-rig wear protection stays correct mid-loop.
+	runningFleet := 0
+	for _, g := range s.GPUs {
+		if g.Status == "running" {
+			runningFleet++
+		}
+	}
 
 	for roomID, room := range s.Rooms {
 		roomDef, ok := data.RoomByID(roomID)
@@ -205,6 +232,10 @@ func (s *State) advanceMining(now int64, dt float64) {
 			efficiencyFactor := 1.0
 			if room.Heat > 0.8*room.MaxHeat {
 				efficiencyFactor = 0.5
+			}
+			if dur > 0 && g.HoursLeft <= 0 {
+				// Worn-out last rig limping (see wornOutEarnFactor).
+				efficiencyFactor *= wornOutEarnFactor
 			}
 			if !miningPaused {
 				earned := eff * dt * earnMult * efficiencyFactor * s.DifficultyEarnMult() * s.MarketPrice * MiningScale * s.MasteryEarnMult()
@@ -235,9 +266,9 @@ func (s *State) advanceMining(now int64, dt float64) {
 					wearMult = 3.0
 				}
 				wearMult *= ocWearMult[ocIndex(g)]
+				hadHours := g.HoursLeft > 0
 				g.HoursLeft -= (dt / 3600.0) * wearMult
 				if g.HoursLeft <= 0 {
-					g.Status = "broken"
 					g.HoursLeft = 0
 					name := g.DefID
 					if def, ok := data.GPUByID(g.DefID); ok {
@@ -245,7 +276,18 @@ func (s *State) advanceMining(now int64, dt float64) {
 					} else if g.BlueprintID != "" {
 						name = "MEOWCore"
 					}
-					s.appendLog("threat", i18n.T("log.gpu.failed", name))
+					if runningFleet <= 1 {
+						// Absence safety: natural wear never kills the
+						// last running rig — it stays pinned at 0h and
+						// limps at wornOutEarnFactor until repaired.
+						if hadHours {
+							s.appendLog("threat", i18n.T("log.gpu.wornout", name))
+						}
+					} else {
+						runningFleet--
+						g.Status = "broken"
+						s.appendLog("threat", i18n.T("log.gpu.failed", name))
+					}
 				}
 			}
 		}
@@ -360,11 +402,11 @@ func upgradeHeatMult(level int) float64 {
 	return 2.00 + 0.10*float64(level-5)
 }
 
-// UpgradeFragsForLevel returns the research-fragment cost to advance FROM
-// the given level (i.e. to reach level+1). Levels 1-5 are free (money
-// only); L5→L10 ramp 3/5/8/12/20 — softer than first draft so frags
-// remain a consistent earn rather than a grind gate.
-func UpgradeFragsForLevel(currentLevel int) int {
+// UpgradeTPForLevel returns the tech-point cost to advance FROM the given
+// level (i.e. to reach level+1). Levels 1-5 are free (money only);
+// L5→L10 ramp 3/5/8/12/20 — softer than first draft so TP remains a
+// consistent earn rather than a grind gate.
+func UpgradeTPForLevel(currentLevel int) int {
 	switch currentLevel {
 	case 5:
 		return 3
@@ -407,15 +449,15 @@ func (s *State) UpgradeGPU(instanceID int) error {
 			price = 3000 // MEOWCore default upgrade base
 		}
 		cost := int(float64(price) / 3.0 * UpgradeMoneyMult(g.UpgradeLevel))
-		fragsNeeded := UpgradeFragsForLevel(g.UpgradeLevel)
+		tpNeeded := UpgradeTPForLevel(g.UpgradeLevel)
 		if s.BTC < float64(cost) {
 			return fmt.Errorf("need %s, have %s", FmtBTCInt(cost), FmtBTC(s.BTC))
 		}
-		if fragsNeeded > 0 && s.ResearchFrags < fragsNeeded {
-			return fmt.Errorf("need %d research fragments, have %d", fragsNeeded, s.ResearchFrags)
+		if tpNeeded > 0 && s.TechPoint < tpNeeded {
+			return fmt.Errorf("need %d TP, have %d", tpNeeded, s.TechPoint)
 		}
 		s.BTC -= float64(cost)
-		s.ResearchFrags -= fragsNeeded
+		s.TechPoint -= tpNeeded
 		failChance := 0.05 + 0.05*float64(g.UpgradeLevel)
 		if failChance > 0.45 {
 			failChance = 0.45 // cap at 45% so L9→10 isn't a coin flip
@@ -450,7 +492,7 @@ func (s *State) EmergencyVent() error {
 	if s.BTC < EmergencyVentCost {
 		return fmt.Errorf("need %s", FmtBTCInt(EmergencyVentCost))
 	}
-	now := time.Now().Unix()
+	now := s.NowUnix()
 	last := s.EventCooldown["vent:"+s.CurrentRoom]
 	if now-last < EmergencyVentCooldownSec {
 		return fmt.Errorf("cooldown: %ds left", EmergencyVentCooldownSec-(now-last))
@@ -470,7 +512,7 @@ func (s *State) EmergencyVent() error {
 // TogglePause flips the Paused flag.
 func (s *State) TogglePause() {
 	s.Paused = !s.Paused
-	now := time.Now().Unix()
+	now := s.NowUnix()
 	s.LastTickUnix = now
 	s.LastBillUnix = now
 	s.LastWagesUnix = now
@@ -492,7 +534,7 @@ func (s *State) TriggerPumpDump() error {
 		cooldown = 900
 	}
 	last := s.EventCooldown["pump_dump"]
-	now := time.Now().Unix()
+	now := s.NowUnix()
 	if now-last < cooldown {
 		return fmt.Errorf("on cooldown for %d more minutes", (cooldown-(now-last))/60)
 	}
@@ -507,12 +549,12 @@ func (s *State) TriggerPumpDump() error {
 }
 
 // MaxDefenseLevel is the cap for any defense dimension. Levels 1-3 are
-// money-only; levels 4-8 also burn research fragments.
+// money-only; levels 4-8 also burn tech points.
 const MaxDefenseLevel = 8
 
-// DefenseFragsForLevel returns how many fragments are needed to advance
+// DefenseTPForLevel returns how many tech points are needed to advance
 // FROM the given level. 0 for L1-3, then ramps 2/4/6/8/10 for L4-8.
-func DefenseFragsForLevel(currentLevel int) int {
+func DefenseTPForLevel(currentLevel int) int {
 	if currentLevel < 3 {
 		return 0
 	}
@@ -546,15 +588,15 @@ func (s *State) UpgradeDefense(dim string) error {
 		return fmt.Errorf("%s already maxed", label)
 	}
 	cost := (*lvl + 1) * 250
-	fragsNeeded := DefenseFragsForLevel(*lvl)
+	tpNeeded := DefenseTPForLevel(*lvl)
 	if s.BTC < float64(cost) {
 		return fmt.Errorf("need %s, have %s", FmtBTCInt(cost), FmtBTC(s.BTC))
 	}
-	if fragsNeeded > 0 && s.ResearchFrags < fragsNeeded {
-		return fmt.Errorf("need %d research fragments, have %d", fragsNeeded, s.ResearchFrags)
+	if tpNeeded > 0 && s.TechPoint < tpNeeded {
+		return fmt.Errorf("need %d TP, have %d", tpNeeded, s.TechPoint)
 	}
 	s.BTC -= float64(cost)
-	s.ResearchFrags -= fragsNeeded
+	s.TechPoint -= tpNeeded
 	*lvl++
 	s.appendLog("info", i18n.T("log.defense.upgraded", label, *lvl))
 	return nil

@@ -51,7 +51,7 @@ func (a App) renderLabView() string {
 	plan := []string{HeaderStyle.Render(i18n.T("lab.plan"))}
 	if curTier != nil {
 		plan = append(plan, i18n.T("lab.plan_tier", curTier.Tier, curTier.Name))
-		plan = append(plan, DimStyle.Render(i18n.T("lab.plan_cost", game.FmtBTCInt(curTier.Money), curTier.Frags, curTier.Duration/60)))
+		plan = append(plan, DimStyle.Render(i18n.T("lab.plan_cost", game.FmtBTCInt(curTier.Money), curTier.TP, curTier.Duration/60)))
 		plan = append(plan, i18n.T("lab.plan_boosts", combo[0], combo[1]))
 		plan = append(plan, DimStyle.Render(i18n.T("lab.plan_hint")))
 	}
@@ -98,7 +98,7 @@ func (a App) handleLabKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "r":
 		combo := boostCombos[a.labBoost1%len(boostCombos)]
-		if err := a.state.StartResearch(a.labTier, combo); err != nil {
+		if err := a.state.ApplyCommand(game.Command{Action: "start_research", Tier: a.labTier, Boosts: combo}); err != nil {
 			a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 		} else {
 			a = a.withStatus(i18n.T("status.research_go"))
@@ -106,25 +106,11 @@ func (a App) handleLabKey(key string) (tea.Model, tea.Cmd) {
 	case "p":
 		if a.labCursor < len(a.state.Blueprints) {
 			bp := a.state.Blueprints[a.labCursor]
-			if err := a.state.PrintMEOWCore(bp.ID); err != nil {
+			if err := a.state.ApplyCommand(game.Command{Action: "print_meowcore", BlueprintID: bp.ID}); err != nil {
 				a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 			} else {
 				a = a.withStatus(i18n.T("status.printed"))
 			}
-		}
-	case "x":
-		// Frag → BTC alchemy. Trade 10 frags at a time at the lossy rate
-		// from State.ConvertFragsToBTC. Bounded to whatever the player has.
-		batch := 10
-		if a.state.ResearchFrags < batch {
-			batch = a.state.ResearchFrags
-		}
-		if batch <= 0 {
-			a = a.withStatus(i18n.T("status.error_prefix") + i18n.T("alchemy.no_frags"))
-		} else if got, err := a.state.ConvertFragsToBTC(batch); err != nil {
-			a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
-		} else {
-			a = a.withStatus(i18n.T("status.alchemy", batch, game.FmtBTC(got)))
 		}
 	case "esc":
 		a.view = viewDashboard

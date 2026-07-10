@@ -15,55 +15,46 @@ export function Hud({ state, room }: Props) {
 
   return (
     <section className="hud">
-      <Card label="BTC" value={state.btc_fmt} delta={`累计 ${state.lifetime_earned_fmt}`} variant="primary" />
-      <Card
-        label="净收益 / 秒"
+      <Metric label="可用资产" value={state.btc_fmt} detail={`累计 ${state.lifetime_earned_fmt}`} variant="primary" />
+      <Metric
+        label="每秒净收益"
         value={state.room_net_fmt}
-        delta={`${state.room_earn_fmt} − ${state.room_bill_fmt}`}
+        detail={`${state.room_earn_fmt} − ${state.room_bill_fmt}`}
         variant={netLoss ? "loss" : "gain"}
       />
-      <Card
-        label="温度"
-        value={`${heat} ${heatMax}`}
-        delta={room ? `下次 +Δ ${room.heat_tick_in}s` : ""}
-        variant="heat"
-        valueCls={hot ? "hot" : ""}
-      />
-      <Card
-        label="市场"
+      <Metric
+        label="市场指数"
         value={`${state.market_price.toFixed(2)} ${trend}`}
-        delta={`产出 ${state.room_earn_fmt}`}
+        detail={trendCls === "gain" ? "价格走高" : trendCls === "loss" ? "价格回落" : "市场平稳"}
         variant="gold"
         valueCls={trendCls}
       />
-      <Card
-        label="电费 / 秒"
-        value={state.room_bill_fmt}
-        delta={room ? `${room.gpu_count}/${room.slots} 槽位` : ""}
+      <Metric
+        label="机房温度"
+        value={`${heat} ${heatMax}`}
+        detail={room ? `${room.gpu_count}/${room.slots} 槽位 · ${room.heat_tick_in}s` : ""}
+        variant="heat"
+        valueCls={hot ? "hot" : ""}
       />
-      <Card
-        label="声望 · 业力"
-        value={`${state.reputation} · ${state.karma}`}
-        delta={state.syndicate_joined ? "Syndicate ✓" : "未加入工会"}
-      />
+      <Metric label="技术点" value={`${state.tech_point} TP`} detail="技能 · 研发 · 强化通用" />
     </section>
   );
 }
 
-interface CardProps {
+interface MetricProps {
   label: string;
   value: string;
-  delta?: string;
+  detail?: string;
   variant?: "primary" | "gain" | "loss" | "heat" | "gold";
   valueCls?: string;
 }
 
-function Card({ label, value, delta, variant, valueCls = "" }: CardProps) {
+function Metric({ label, value, detail, variant, valueCls = "" }: MetricProps) {
   return (
     <div className={`metric ${variant ?? ""}`}>
       <span className="label">{label}</span>
       <strong className={`value ${valueCls}`}>{value}</strong>
-      {delta ? <span className={`delta ${variant === "gain" ? "gain" : variant === "loss" ? "loss" : ""}`}>{delta}</span> : null}
+      {detail ? <span className="delta">{detail}</span> : null}
     </div>
   );
 }

@@ -25,22 +25,17 @@ var enStrings = map[string]string{
 	"mastery.help":           "↑/↓ select   [u]/[enter] level up   [esc]/[1] back",
 	"mastery.next_cost":      "next +1 = %d TP",
 	"mastery.maxed":          "MAX",
-	"mastery.alchemy_note":   "  Tip: in [8] Lab press [x] to convert 10 frags → ₿ (lossy).",
 
 	// Status.
 	"status.mastery_up":      "🌟 %s leveled up",
-	"status.alchemy":         "🔬 converted %d frags → %s",
 
 	// Alchemy.
-	"alchemy.no_frags":       "no frags to convert",
 
 	// Logs.
 	"log.mastery.leveled":    "🌟 %s reached level %d.",
-	"log.alchemy.frags":      "🔬 Alchemy: %d frags → %s.",
 
 	"hdr.tp":    "TP %d",
 	"hdr.rep":   "Rep %+d",
-	"hdr.frags": "frags %d",
 
 	"footer.keys": "[space] pause  [S] save  [L] lang  [?] help  [q] quit",
 
@@ -118,7 +113,7 @@ var enStrings = map[string]string{
 
 	// Store.
 	"store.title": "🛒 Store  ·  Shipping: ~30–180s",
-	"store.help":  "↑/↓ select   [b] buy   [esc]/[1] back",
+	"store.help":  "↑/↓ select   [b] buy   [Q] queue   [X] clear queue   [esc]/[1] back",
 
 	// GPUs view.
 	"gpus.title":        "🖥  Your GPUs",
@@ -133,7 +128,7 @@ var enStrings = map[string]string{
 
 	// Rooms view.
 	"rooms.title":      "🏠 Rooms",
-	"rooms.help":       "↑/↓ room   [u] unlock   [enter] switch   [l/c/w/o/a] upgrade defense on current room   [esc]/[1] back",
+	"rooms.help":       "↑/↓ room   [u] unlock   [Q] queue unlock   [X] clear queue   [enter] switch   [l/c/w/o/a] upgrade defense on current room   [esc]/[1] back",
 	"rooms.here":       "● here",
 	"rooms.unlocked":   "unlocked",
 	"rooms.to_unlock":  "%s to unlock",
@@ -214,7 +209,7 @@ var enStrings = map[string]string{
 	"hint.rooms":     "[u] unlock  [enter] switch  [l/c/w/o/a] defense",
 	"hint.skills":    "[u] unlock  [esc] back",
 	"hint.mercs":     "[tab] switch  [h] hire  [f] fire  [b] bribe",
-	"hint.lab":       "[t] tier  [b] boosts  [r] research  [p] print  [x] frag→₿",
+	"hint.lab":       "[t] tier  [b] boosts  [r] research  [p] print",
 	"hint.mastery":   "↑/↓ select  [u] level up  [esc] back",
 	"hint.prestige":  "[p] perk  [R R] retire  [y]/[n] syndicate",
 	"hint.stats":     "[esc] back",
@@ -253,7 +248,7 @@ var enStrings = map[string]string{
 	"lab.active_none": "  (none)",
 	"lab.plan":        "Plan next research",
 	"lab.plan_tier":   "  Tier %d — %s",
-	"lab.plan_cost":   "  costs: %s + %d frags  ·  duration: %dm",
+	"lab.plan_cost":   "  costs: %s + %d TP  ·  duration: %dm",
 	"lab.plan_boosts": "  boosts: %s + %s",
 	"lab.plan_hint":   "  (press [r] to start)",
 	"lab.bp_title":    "Blueprints (%d) — [p] to print selected",
@@ -361,10 +356,19 @@ var enStrings = map[string]string{
 
 	"log.gpu.arrived":         "\uf1b2 %s arrived and is online.",
 	"log.gpu.failed":          "\uf1e2 %s failed. It needs repair or scrapping.",
+	"queue.line":              "queued orders ×%d: %s",
+	"status.queued":           "\uf0cb queued: %s",
+	"status.queue_cleared":    "queue cleared",
+	"log.queue.added":         "\uf0cb Queued: %s.",
+	"log.queue.dropped":       "\uf0cb Queued order cancelled: %s.",
+	"queue.label.buy":         "buy %s",
+	"queue.label.repair":      "repair %s",
+	"queue.label.unlock":      "unlock %s",
+	"log.gpu.wornout":         "\uf1e2 %s is worn out and limping at half speed — repair it soon.",
 	"log.gpu.upgrade.success": "\uf013 GPU upgraded to level %d.",
 	"log.gpu.upgrade.bricked": "\uf06d Upgrade failed — GPU is bricked.",
 	"log.gpu.ordered":         "Ordered %s for %s. Tracking inbound…",
-	"log.gpu.scrapped":        "Scrapped %s for %s + %d research fragments.",
+	"log.gpu.scrapped":        "Scrapped %s for %s + %d tech points.",
 	"log.gpu.oc_set":          "\uf0e7 Overclocked %s to +%d%% (hotter, thirstier).",
 
 	"log.bills.settled":  "\uf155 Bills settled: %s electricity, %s rent.",

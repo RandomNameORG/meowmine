@@ -25,22 +25,14 @@ var zhStrings = map[string]string{
 	"mastery.help":           "↑/↓ 选择   [u]/[enter] 升级   [esc]/[1] 返回",
 	"mastery.next_cost":      "下一级 = %d TP",
 	"mastery.maxed":          "已满级",
-	"mastery.alchemy_note":   "  提示：在 [8] 实验室按 [x] 把 10 碎片换成 ₿（有损耗）。",
-
 	// Status.
 	"status.mastery_up":      "🌟 %s 升级了",
-	"status.alchemy":         "🔬 兑换 %d 碎片 → %s",
-
-	// Alchemy.
-	"alchemy.no_frags":       "没有碎片可兑换",
 
 	// Logs.
 	"log.mastery.leveled":    "🌟 %s 到达 %d 级。",
-	"log.alchemy.frags":      "🔬 炼金：%d 碎片 → %s。",
 
 	"hdr.tp":    "TP %d",
 	"hdr.rep":   "声望 %+d",
-	"hdr.frags": "碎片 %d",
 
 	"footer.keys": "[空格]暂停  [S]存档  [L]语言  [?]帮助  [q]退出",
 
@@ -118,7 +110,7 @@ var zhStrings = map[string]string{
 
 	// Store.
 	"store.title": "🛒 商店  ·  快递：约 30–180 秒",
-	"store.help":  "↑/↓ 选择   [b] 购买   [esc]/[1] 返回",
+	"store.help":  "↑/↓ 选择   [b] 购买   [Q] 排队   [X] 清空队列   [esc]/[1] 返回",
 
 	// GPUs view.
 	"gpus.title":        "🖥  我的显卡",
@@ -133,7 +125,7 @@ var zhStrings = map[string]string{
 
 	// Rooms view.
 	"rooms.title":      "🏠 房间",
-	"rooms.help":       "↑/↓ 选房间   [u] 解锁   [enter] 切换   [l/c/w/o/a] 升级当前房间的防御   [esc]/[1] 返回",
+	"rooms.help":       "↑/↓ 选房间   [u] 解锁   [Q] 排队解锁   [X] 清空队列   [enter] 切换   [l/c/w/o/a] 升级当前房间的防御   [esc]/[1] 返回",
 	"rooms.here":       "● 此处",
 	"rooms.unlocked":   "已解锁",
 	"rooms.to_unlock":  "解锁 %s",
@@ -213,7 +205,7 @@ var zhStrings = map[string]string{
 	"hint.rooms":     "[u] 解锁  [enter] 切换  [l/c/w/o/a] 防御",
 	"hint.skills":    "[u] 解锁  [esc] 返回",
 	"hint.mercs":     "[tab] 切换  [h] 雇佣  [f] 解雇  [b] 贿赂",
-	"hint.lab":       "[t] 档位  [b] 加成  [r] 研究  [p] 打印  [x] 碎片→₿",
+	"hint.lab":       "[t] 档位  [b] 加成  [r] 研究  [p] 打印",
 	"hint.mastery":   "↑/↓ 选择  [u] 升级  [esc] 返回",
 	"hint.prestige":  "[p] 特权  [R R] 退休  [y]/[n] 加盟/退盟",
 	"hint.stats":     "[esc] 返回",
@@ -252,7 +244,7 @@ var zhStrings = map[string]string{
 	"lab.active_none": "  （无）",
 	"lab.plan":        "下一次研究计划",
 	"lab.plan_tier":   "  档位 %d —— %s",
-	"lab.plan_cost":   "  消耗：%s + %d 碎片  ·  用时：%d 分钟",
+	"lab.plan_cost":   "  消耗：%s + %d TP  ·  用时：%d 分钟",
 	"lab.plan_boosts": "  加成：%s + %s",
 	"lab.plan_hint":   "  （按 [r] 开始研究）",
 	"lab.bp_title":    "蓝图（%d 个）—— 按 [p] 打印选中的",
@@ -359,10 +351,19 @@ var zhStrings = map[string]string{
 
 	"log.gpu.arrived":         "\uf1b2 %s 已抵达并上线。",
 	"log.gpu.failed":          "\uf1e2 %s 出故障了，需要维修或拆解。",
+	"queue.line":              "排队订单 ×%d：%s",
+	"status.queued":           "\uf0cb 已排队：%s",
+	"status.queue_cleared":    "队列已清空",
+	"log.queue.added":         "\uf0cb 已排入队列：%s。",
+	"log.queue.dropped":       "\uf0cb 队列订单已作废：%s。",
+	"queue.label.buy":         "购买 %s",
+	"queue.label.repair":      "维修 %s",
+	"queue.label.unlock":      "解锁 %s",
+	"log.gpu.wornout":         "\uf1e2 %s 耐久耗尽，正以半速勉强运行——尽快维修。",
 	"log.gpu.upgrade.success": "\uf013 显卡升级到 %d 级。",
 	"log.gpu.upgrade.bricked": "\uf06d 升级失败 —— 显卡砖了。",
 	"log.gpu.ordered":         "下单 %s，%s。正在追踪物流……",
-	"log.gpu.scrapped":        "拆解 %s，获得 %s 和 %d 研究碎片。",
+	"log.gpu.scrapped":        "拆解 %s，获得 %s 和 %d 技术点。",
 	"log.gpu.oc_set":          "\uf0e7 %s 超频至 +%d%%（更热、更耗电）。",
 
 	"log.bills.settled":  "\uf155 账单结清：电费 %s，房租 %s。",

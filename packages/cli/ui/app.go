@@ -376,14 +376,14 @@ func (a App) handleKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		a.view = viewMastery
 		return a, nil
 	case " ":
-		a.state.TogglePause()
+		_ = a.state.ApplyCommand(game.Command{Action: "toggle_pause"})
 		return a, nil
 	case "L":
 		next := a.state.CycleLang()
 		a = a.withStatus(i18n.T("status.lang", i18n.Label(next)))
 		return a, nil
 	case "V":
-		if err := a.state.EmergencyVent(); err != nil {
+		if err := a.state.ApplyCommand(game.Command{Action: "vent"}); err != nil {
 			a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 		} else {
 			a = a.withStatus(i18n.T("status.vent"))
@@ -435,7 +435,7 @@ func (a App) handleKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	// Dashboard-only fallbacks.
 	if key == "p" {
-		if err := a.state.TriggerPumpDump(); err != nil {
+		if err := a.state.ApplyCommand(game.Command{Action: "pump_dump"}); err != nil {
 			a = a.withStatus(i18n.T("status.error_prefix") + err.Error())
 		} else {
 			a = a.withStatus(i18n.T("status.pump_fired"))
@@ -556,7 +556,6 @@ func (a App) renderHeader() string {
 		BTCStyle.Render(game.FmtBTC(a.state.BTC)),
 		DimStyle.Render(i18n.T("hdr.tp", a.state.TechPoint)),
 		DimStyle.Render(i18n.T("hdr.rep", a.state.Reputation)),
-		DimStyle.Render(i18n.T("hdr.frags", a.state.ResearchFrags)),
 		DimStyle.Render(i18n.T("hdr.achievements", len(a.state.Achievements), len(data.Achievements()))),
 	}
 	if a.state.ActiveResearch != nil {

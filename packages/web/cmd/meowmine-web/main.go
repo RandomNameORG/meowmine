@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"flag"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -35,8 +34,15 @@ type snapshot struct {
 	Mercs     []mercView    `json:"mercs"`
 	MercDefs  []mercDefView `json:"merc_defs"`
 	Log       []logView     `json:"log"`
+	Queue     []queueView   `json:"queue"`
 	LastEvent *eventView    `json:"last_event,omitempty"`
 	OK        bool          `json:"ok"`
+}
+
+type queueView struct {
+	Index  int    `json:"index"`
+	Action string `json:"action"`
+	Label  string `json:"label"`
 }
 
 type stateView struct {
@@ -44,9 +50,7 @@ type stateView struct {
 	BTC               float64 `json:"btc"`
 	BTCFmt            string  `json:"btc_fmt"`
 	TechPoint         int     `json:"tech_point"`
-	ResearchFrags     int     `json:"research_frags"`
 	Reputation        int     `json:"reputation"`
-	Karma             int     `json:"karma"`
 	CurrentRoom       string  `json:"current_room"`
 	Paused            bool    `json:"paused"`
 	MarketPrice       float64 `json:"market_price"`
@@ -159,13 +163,6 @@ type eventView struct {
 	Text     string `json:"text"`
 }
 
-type actionRequest struct {
-	Action     string `json:"action"`
-	ID         string `json:"id"`
-	Dim        string `json:"dim"`
-	InstanceID int    `json:"instance_id"`
-}
-
 func main() {
 	addr := flag.String("addr", ":8080", "web server address")
 	lang := flag.String("lang", "zh", "language: zh or en")
@@ -213,7 +210,7 @@ func (wg *webGame) handleAction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	var req actionRequest
+	var req game.Command
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
@@ -223,43 +220,14 @@ func (wg *webGame) handleAction(w http.ResponseWriter, r *http.Request) {
 	defer wg.mu.Unlock()
 
 	var err error
-	switch req.Action {
-	case "buy_gpu":
-		err = wg.state.BuyGPU(req.ID)
-	case "switch_room":
-		err = wg.state.SwitchRoom(req.ID)
-	case "unlock_room":
-		err = wg.state.UnlockRoom(req.ID)
-	case "upgrade_defense":
-		err = wg.state.UpgradeDefense(req.Dim)
-	case "upgrade_gpu":
-		err = wg.state.UpgradeGPU(req.InstanceID)
-	case "repair_gpu":
-		err = wg.state.RepairGPU(req.InstanceID)
-	case "scrap_gpu":
-		err = wg.state.SellGPU(req.InstanceID)
-	case "cycle_oc":
-		err = wg.state.CycleGPUOC(req.InstanceID)
-	case "vent":
-		err = wg.state.EmergencyVent()
-	case "toggle_pause":
-		wg.state.TogglePause()
-	case "unlock_skill":
-		err = wg.state.UnlockSkill(req.ID)
-	case "hire_merc":
-		err = wg.state.HireMerc(req.ID)
-	case "bribe_merc":
-		err = wg.state.BribeMerc(req.InstanceID)
-	case "fire_merc":
-		err = wg.state.FireMerc(req.InstanceID)
-	case "reset":
+	if req.Action == "reset" {
 		wg.state = game.NewState("矿业大亨喵")
 		wg.state.SetDifficulty("normal")
 		wg.lastEvent = nil
 		wg.lastEventRoll = 0
 		wg.lastEventSeq = 0
-	default:
-		err = fmt.Errorf("unknown action %q", req.Action)
+	} else {
+		err = wg.state.ApplyCommand(req)
 	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -297,9 +265,7 @@ func (wg *webGame) makeSnapshotLocked() snapshot {
 			BTC:               s.BTC,
 			BTCFmt:            game.FmtBTC(s.BTC),
 			TechPoint:         s.TechPoint,
-			ResearchFrags:     s.ResearchFrags,
 			Reputation:        s.Reputation,
-			Karma:             s.Karma,
 			CurrentRoom:       s.CurrentRoom,
 			Paused:            s.Paused,
 			MarketPrice:       s.MarketPrice,
@@ -308,7 +274,7 @@ func (wg *webGame) makeSnapshotLocked() snapshot {
 			RoomEarnFmt:       game.FmtBTC(currentEarn) + "/s",
 			RoomBillFmt:       game.FmtBTC(currentBill) + "/s",
 			RoomNetFmt:        game.FmtBTCSigned(currentEarn-currentBill) + "/s",
-			MiningPaused:      s.IsMiningPaused(time.Now().Unix()),
+			MiningPaused:      s.IsMiningPaused(s.NowUnix()),
 			SyndicateJoined:   s.SyndicateJoined,
 		},
 		OK: true,
@@ -351,7 +317,7 @@ func (wg *webGame) makeSnapshotLocked() snapshot {
 		out.Rooms = append(out.Rooms, room)
 	}
 
-	nowUnix := time.Now().Unix()
+	nowUnix := s.NowUnix()
 	for _, g := range s.GPUs {
 		name := g.DefID
 		if def, ok := data.GPUByID(g.DefID); ok {
@@ -369,7 +335,7 @@ func (wg *webGame) makeSnapshotLocked() snapshot {
 			OCLevel:    g.OCLevel,
 			HoursLeft:  g.HoursLeft,
 			EarnFmt:    game.FmtBTC(s.GPUEarnRatePerSec(g)) + "/s",
-			Repairable: g.Status == "broken",
+			Repairable: g.Status == "broken" || s.GPUWornOut(g),
 		}
 		if g.Status == "shipping" && g.ShipsAt > 0 {
 			view.ShipsAt = g.ShipsAt
@@ -381,6 +347,14 @@ func (wg *webGame) makeSnapshotLocked() snapshot {
 			view.ShipTotalSec = g.ShipTotalSec
 		}
 		out.GPUs = append(out.GPUs, view)
+	}
+
+	for i, cmd := range s.Queue {
+		out.Queue = append(out.Queue, queueView{
+			Index:  i,
+			Action: cmd.Action,
+			Label:  s.QueueOrderLabel(cmd),
+		})
 	}
 
 	for _, def := range data.GPUs() {

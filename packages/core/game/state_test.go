@@ -37,11 +37,41 @@ func TestNewStateInitialized(t *testing.T) {
 	}
 }
 
+// TestLoadFromMergesLegacyFrags locks the frags→TP save migration: a
+// pre-merge save carrying "research_frags" must fold them into TechPoint
+// 1:1 on load, and the dropped "karma" field must not break parsing.
+func TestLoadFromMergesLegacyFrags(t *testing.T) {
+	withTempHome(t)
+	s := NewState("Legacy")
+	s.TechPoint = 3
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	m["research_frags"] = 9
+	m["karma"] = -5
+	b2, err := json.Marshal(m)
+	if err != nil {
+		t.Fatalf("re-marshal: %v", err)
+	}
+	loaded, err := LoadFrom(b2)
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if loaded.TechPoint != 12 {
+		t.Errorf("expected 3 TP + 9 legacy frags = 12, got %d", loaded.TechPoint)
+	}
+}
+
 func TestStateSaveLoadRoundtrip(t *testing.T) {
 	withTempHome(t)
 	s := NewState("Roundtrip")
 	s.BTC = 12345
-	s.ResearchFrags = 7
+	s.TechPoint = 7
 	s.UnlockedSkills["undervolt_i"] = true
 	if err := s.Save(); err != nil {
 		t.Fatalf("save: %v", err)
@@ -50,7 +80,7 @@ func TestStateSaveLoadRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if loaded.BTC != 12345 || loaded.ResearchFrags != 7 {
+	if loaded.BTC != 12345 || loaded.TechPoint != 7 {
 		t.Errorf("numeric state did not roundtrip: %+v", loaded)
 	}
 	if !loaded.UnlockedSkills["undervolt_i"] {
@@ -126,8 +156,8 @@ func TestBuyAndSellGPUFlow(t *testing.T) {
 	if s.BTC <= before {
 		t.Error("selling should add money")
 	}
-	if s.ResearchFrags <= 0 {
-		t.Error("scrapping should yield research fragments")
+	if s.TechPoint <= 0 {
+		t.Error("scrapping should yield tech points")
 	}
 }
 
@@ -182,6 +212,67 @@ func TestLegacyStoreRoundtrip(t *testing.T) {
 	l2 := LoadLegacy()
 	if l2.TotalLP != 42 || l2.StarterCash != 500 {
 		t.Errorf("legacy did not roundtrip: %+v", l2)
+	}
+}
+
+func TestFirstRunStateIgnoresPersistedLegacyEfficiency(t *testing.T) {
+	withTempHome(t)
+	legacy := &LegacyStore{EfficiencyBoost: 0.5}
+	if err := legacy.Save(); err != nil {
+		t.Fatalf("save legacy: %v", err)
+	}
+
+	fresh := NewFirstRunState("curve")
+	if got := fresh.EfficiencyMult(); got != 1.0 {
+		t.Fatalf("first-run efficiency = %.2f, want 1.0 without local legacy contamination", got)
+	}
+}
+
+func TestStateSnapshotsLegacyEfficiencyAtCreation(t *testing.T) {
+	withTempHome(t)
+	legacy := &LegacyStore{EfficiencyBoost: 0.25}
+	if err := legacy.Save(); err != nil {
+		t.Fatalf("save legacy: %v", err)
+	}
+	s := NewState("legacy")
+
+	legacy.EfficiencyBoost = 0.75
+	if err := legacy.Save(); err != nil {
+		t.Fatalf("replace legacy: %v", err)
+	}
+	if got := s.EfficiencyMult(); got != 1.25 {
+		t.Fatalf("live state efficiency = %.2f, want snapshotted 1.25", got)
+	}
+}
+
+func TestLoadFromStaysIndependentOfLocalLegacy(t *testing.T) {
+	withTempHome(t)
+	if err := (&LegacyStore{EfficiencyBoost: 0.5}).Save(); err != nil {
+		t.Fatalf("save legacy: %v", err)
+	}
+	s, err := LoadFrom([]byte(`{"version":1,"kitten_name":"raw","last_tick_unix":1}`))
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if s.LegacyEfficiencyBoost != 0 {
+		t.Fatalf("raw load inherited local legacy boost %.2f", s.LegacyEfficiencyBoost)
+	}
+}
+
+func TestLoadBackfillsLegacyEfficiencyOnce(t *testing.T) {
+	withTempHome(t)
+	if err := (&LegacyStore{EfficiencyBoost: 0.25}).Save(); err != nil {
+		t.Fatalf("save legacy: %v", err)
+	}
+	if err := os.WriteFile(SavePath(), []byte(`{"version":1,"kitten_name":"local","last_tick_unix":1}`), 0o644); err != nil {
+		t.Fatalf("write save: %v", err)
+	}
+	s, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if s.LegacyEfficiencyBoost != 0.25 {
+		t.Fatalf("local load boost = %.2f, want 0.25", s.LegacyEfficiencyBoost)
 	}
 }
 

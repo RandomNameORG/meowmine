@@ -73,33 +73,10 @@ func (s *State) MasteryBillMult() float64 { return s.masteryMult("power") }
 // MasteryCoolingMult multiplies the room's passive cooling rate.
 func (s *State) MasteryCoolingMult() float64 { return s.masteryMult("cooling") }
 
-// MasteryFragMult scales fragments earned when scrapping a GPU.
-func (s *State) MasteryFragMult() float64 { return s.masteryMult("frags") }
+// MasteryScrapTPMult scales tech points earned when scrapping a GPU.
+// The track keeps its historical id "frags" so MasteryLevels in old saves
+// still map to it after the frags→TP currency merge.
+func (s *State) MasteryScrapTPMult() float64 { return s.masteryMult("frags") }
 
 // MasteryScrapMult stacks with skill-based scrap multipliers on sell value.
 func (s *State) MasteryScrapMult() float64 { return s.masteryMult("scrap") }
-
-// ConvertFragsToBTC is the lab-side alchemy: trade research fragments for
-// raw BTC at a lossy rate. Provides a sink when frags pile up faster than
-// research can absorb them. Requires R&D to be unlocked.
-//
-//	frags is the count to spend; rate is the per-frag BTC payout.
-//
-// Returns the BTC credited or an error.
-func (s *State) ConvertFragsToBTC(frags int) (float64, error) {
-	if !s.HasUnlock("rd") {
-		return 0, fmt.Errorf("requires R&D unlock")
-	}
-	if frags <= 0 {
-		return 0, fmt.Errorf("frags must be positive")
-	}
-	if s.ResearchFrags < frags {
-		return 0, fmt.Errorf("need %d frags, have %d", frags, s.ResearchFrags)
-	}
-	const ratePerFrag = 0.5 // 1 frag → ₿0.5; tune if frags overflow worse
-	gained := float64(frags) * ratePerFrag
-	s.ResearchFrags -= frags
-	s.BTC += gained
-	s.appendLog("info", i18n.T("log.alchemy.frags", frags, FmtBTC(gained)))
-	return gained, nil
-}
